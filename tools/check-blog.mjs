@@ -14,6 +14,7 @@ const call = (method, params = {}) => new Promise((resolve,reject) => { const n 
 const evaluate = async expression => { const r = await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true}); if(r.exceptionDetails) throw Error(JSON.stringify(r.exceptionDetails)); return r.result.value; };
 const pause = () => new Promise(resolve => setTimeout(resolve,180));
 await call('Runtime.enable'); await call('Page.enable');
+await call('Network.enable'); await call('Network.setCacheDisabled',{cacheDisabled:true});
 await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
 const url = 'http://127.0.0.1:8091/blog/sudoers-least-privilege-find-root/';
 await call('Page.navigate',{url});
@@ -59,6 +60,15 @@ await call('Emulation.setScriptExecutionDisabled',{value:false});
 await call('Page.navigate',{url:'http://127.0.0.1:8091/blog/'}); await pause();
 assert.equal(await evaluate('document.querySelectorAll("h1").length'),1);
 assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'),false);
+await call('Page.navigate',{url:'http://127.0.0.1:8091/'}); await pause();
+for (const width of [390,1440]) {
+  await call('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
+  await evaluate('document.getElementById("blog").scrollIntoView()'); await pause();
+  assert.equal(await evaluate('document.documentElement.scrollWidth > innerWidth'),false);
+  assert.equal(await evaluate('document.querySelector(".home-blog-copy h3 a").getAttribute("href")'),'/blog/sudoers-least-privilege-find-root/');
+  assert.ok(await evaluate('document.querySelector(".home-blog-cover img").naturalWidth') > 0);
+  writeFileSync(`/tmp/pedro-home-blog-${width}.png`,Buffer.from((await call('Page.captureScreenshot',{format:'png'})).data,'base64'));
+}
 assert.deepEqual(errors,[]);
 console.log(JSON.stringify({layouts,scrollScenes:'passed',simulation:'passed',noJavaScript:'passed',errors},null,2));
 ws.close();
