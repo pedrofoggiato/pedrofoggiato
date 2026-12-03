@@ -1,4 +1,5 @@
 User-agent: *
+Disallow: /loja/
 Allow: /
 
 Sitemap: https://pedrofoggiato.com/sitemap.xml

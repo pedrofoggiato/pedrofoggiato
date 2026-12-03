@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <title>Loja Virtual · Estimativa Comercial &amp; Custos Operacionais</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Estimativa comercial, investimento de mão de obra (R$ 1.500,00 / 3), custos operacionais e condições de entrega para Loja Virtual (Varejo e Atacado)."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:title" content="Loja Virtual · Estimativa Comercial &amp; Custos" />
+    <meta
+      property="og:description"
+      content="Mão de obra R$ 1.500,00 (3x de R$ 500 — 15 dias ou 2x de 30 dias), custos operacionais e simulação do 1º mês."
+    />
+    <meta property="og:url" content="https://pedrofoggiato.com/loja/" />
+    <meta property="og:image" content="https://pedrofoggiato.com/loja/assets/commerce-architecture.jpg" />
+    <link rel="icon" href="./assets/favicon.png" type="image/png" sizes="48x48" />
+    <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <header class="hdr" id="hdr">
+      <a class="brand" href="#top" aria-label="Estimativa Comercial Loja Virtual">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 4h14v3.2H8.4v4.1h8.8v3.1H8.4V20H5V4Z" fill="#fff" />
+          <circle cx="19" cy="18" r="2.2" fill="#1a2ffb" />
+        </svg>
+        <span>LOJA VIRTUAL · VAREJO &amp; ATACADO</span>
+      </a>
+
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="#mao-de-obra">MÃO DE OBRA</a>
+        <a href="#servicos">CUSTOS</a>
+        <a href="#simulacao">1º MÊS</a>
+        <a href="#condicoes">ENTREGA</a>
+        <button type="button" class="nav-btn" data-print>EXPORTAR PDF</button>
+        <button
+          type="button"
+          class="menu-btn"
+          id="menuBtn"
+          aria-label="Abrir menu"
+          aria-expanded="false"
+          aria-controls="mobileDrawer"
+        >
+          <span></span><span></span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+      <div class="drawer-links">
+        <a href="#mao-de-obra" data-close-drawer>Mão de Obra · R$ 1.500 <span>01</span></a>
+        <a href="#servicos" data-close-drawer>Serviços Externos <span>02</span></a>
+        <a href="#simulacao" data-close-drawer>Simulação do 1º Mês <span>03</span></a>
+        <a href="#condicoes" data-close-drawer>Condições de Entrega <span>04</span></a>
+      </div>
+      <div class="drawer-foot">
+        <button type="button" data-print data-close-drawer>EXPORTAR PDF ↗</button>
+        <a href="#assinatura" data-close-drawer>RESPONSABILIDADE TÉCNICA ↓</a>
+      </div>
+    </div>
+
+    <main id="top">
+      <!-- STAGE 1: HERO + INTERACTIVE GLOBE + KPI STRIP -->
+      <section class="hero-stage">
+        <div class="hero-bg-layer" id="visualLayer" aria-hidden="true">
+          <div class="metaballs-bg" id="metaballsMount"></div>
+          <canvas id="globeCanvas"></canvas>
+        </div>
+        <div class="hero-scrim" aria-hidden="true"></div>
+
+        <div class="hero-content">
+          <div class="hero-meta-row">
+            <span class="status-pill"><i class="status-dot"></i> ESTIMATIVA COMERCIAL</span>
+            <span class="mono">03 DEZ 2026 · VAREJO E ATACADO</span>
+          </div>
+
+          <h1 class="hero-title">
+            Entrega<span class="dot">.</span>
+            <span class="muted-line">Sem surpresas<span class="dot">.</span></span>
+          </h1>
+
+          <p class="hero-lede">
+            Investimento de mão de obra, serviços necessários ao funcionamento da loja e condições de operação após a
+            publicação — organizados com transparência de ponta a ponta.
+          </p>
+
+          <div class="hero-actions">
+            <a class="btn-primary" href="#mao-de-obra">
+              Ver investimento e parcelas <span class="btn-arrow">↗</span>
+            </a>
+            <div class="ul-links">
+              <a href="#servicos">CUSTOS OPERACIONAIS ↓</a>
+              <a href="#simulacao">SIMULAR 1º MÊS ↓</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="kpi-strip" aria-label="Resumo de valores">
+          <div class="kpi-cell accent">
+            <span class="kpi-label">MÃO DE OBRA (÷ 3)</span>
+            <span class="kpi-val">R$ 1.500,00</span>
+            <span class="kpi-sub">3x de R$ 500,00 · opção de 15 dias ou 2x de 30 dias.</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">DOMÍNIO / ANO</span>
+            <span class="kpi-val">R$ 40–150</span>
+            <span class="kpi-sub">Conforme o endereço escolhido.</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">INFRAESTRUTURA INICIAL</span>
+            <span class="kpi-val">R$ 0*</span>
+            <span class="kpi-sub">Sujeita aos limites dos planos.</span>
+          </div>
+          <div class="kpi-cell">
+            <span class="kpi-label">SIMULAÇÃO 1º MÊS (EXT.)</span>
+            <span class="kpi-val">R$ 58–171</span>
+            <span class="kpi-sub">Domínio + WhatsApp (base 100 pedidos).</span>
+          </div>
+        </div>
+
+        <div class="stage-foot">
+          <button type="button" class="px-toggle" id="pxToggle" aria-pressed="false">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="8" cy="8" r="6" />
+              <circle cx="8" cy="8" r="2" fill="currentColor" />
+            </svg>
+            <span id="pxText">Desligar parallax</span>
+          </button>
+          <span class="mono">01 / 04 · SCROLL ↓</span>
+        </div>
+      </section>
+
+      <!-- STAGE 2: SCRUB MANIFESTO + LIVE HAIRLINES -->
+      <section class="manifesto" id="manifesto">
+        <div class="manifesto-rule manifesto-rule-top" id="mRuleTop" aria-hidden="true"></div>
+        <div class="manifesto-rule manifesto-rule-bot" id="mRuleBot" aria-hidden="true"></div>
+        <p class="mono manifesto-label" id="mLabel" style="margin: 6px 0 0">ESCOPO · INFRAESTRUTURA</p>
+        <div>
+          <p class="manifesto-lead" id="mLead">
+            Serviços externos em contas de sua titularidade, somados à
+            <span class="mkey">mão de obra de implantação em condições flexíveis</span> e sem mensalidade obrigatória.
+          </p>
+        </div>
+      </section>
+
+      <!-- STAGE 3: MÃO DE OBRA & OPÇÕES DE PARCELAMENTO -->
+      <section class="sec" id="mao-de-obra">
+        <p class="mono" style="margin: 0">01 / INVESTIMENTO DE DESENVOLVIMENTO</p>
+        <h2>Mão de obra.<br />Em três tempos.</h2>
+        <p class="copy">
+          Desenvolvimento, configuração e publicação da loja virtual (varejo e atacado) com valor fechado e duas opções
+          de fluxo de pagamento para escolher conforme o caixa.
+        </p>
+
+        <div class="labor-layout">
+          <div class="labor-panel">
+            <div class="labor-top">
+              <div>
+                <div class="labor-price-label">VALOR TOTAL DE MÃO DE OBRA</div>
+                <div class="labor-price">R$ 1.500,00</div>
+                <div class="labor-split-badge">
+                  <span>Divisão:</span>
+                  <strong>3 parcelas de R$ 500,00</strong>
+                </div>
+              </div>
+
+              <div class="plan-switcher" role="group" aria-label="Opções de prazo para parcelamento">
+                <button type="button" class="plan-tab active" data-plan="15d" aria-pressed="true">
+                  Opção 15 dias
+                </button>
+                <button type="button" class="plan-tab" data-plan="30d" aria-pressed="false">
+                  2x de 30 dias
+                </button>
+              </div>
+            </div>
+
+            <div class="schedule-grid" id="scheduleGrid" aria-live="polite"></div>
+
+            <div class="labor-note">
+              <span id="planSummary">Parcelamento em 3x de R$ 500,00 · intervalo de 15 dias</span>
+              <span>SEM JUROS · ESCOPO FECHADO</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="visual-frame" data-reveal>
+              <img
+                src="./assets/commerce-architecture.jpg"
+                alt="Arquitetura modular de e-commerce em alumínio escuro e vidro com destaque azul"
+                loading="lazy"
+              />
+            </div>
+            <div class="visual-caption">
+              <span>ARQUITETURA MODULAR</span>
+              <span>VAREJO + ATACADO</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 4: SERVIÇOS EXTERNOS (STICKY ISOMETRIC LAYERS + 7 ITENS DO PDF) -->
+      <section class="sec" id="servicos">
+        <div class="skills-grid">
+          <div class="skills-left">
+            <div>
+              <p class="mono" style="margin: 0">02 / CUSTOS OPERACIONAIS</p>
+              <h2>Serviços externos.</h2>
+              <p class="copy" style="margin-top: 12px">
+                Serviços necessários ao funcionamento da loja, além do investimento de desenvolvimento já acordado.
+              </p>
+            </div>
+
+            <svg class="layers-svg" viewBox="0 0 320 260" fill="none" aria-hidden="true">
+              <g class="layer-plate" id="plate3">
+                <polygon
+                  points="160,150 280,192 160,234 40,192"
+                  fill="#05060a"
+                  stroke="rgba(255,255,255,0.22)"
+                  stroke-width="1.2"
+                />
+              </g>
+              <g class="layer-plate" id="plate2">
+                <polygon
+                  points="160,112 280,154 160,196 40,154"
+                  fill="#05060a"
+                  stroke="rgba(255,255,255,0.22)"
+                  stroke-width="1.2"
+                />
+              </g>
+              <g class="layer-plate" id="plate1">
+                <polygon
+                  points="160,74 280,116 160,158 40,116"
+                  fill="#05060a"
+                  stroke="rgba(255,255,255,0.22)"
+                  stroke-width="1.2"
+                />
+              </g>
+              <g class="layer-plate" id="plate0">
+                <polygon
+                  points="160,36 280,78 160,120 40,78"
+                  fill="#070a18"
+                  stroke="#4d6bff"
+                  stroke-width="1.6"
+                />
+              </g>
+            </svg>
+
+            <p class="footnote-box">
+              * A gratuidade inicial não é garantida; depende do volume de operações e dos limites contratados.
+            </p>
+          </div>
+
+          <div class="service-list">
+            <article class="service-item active">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>Domínio</h3>
+                  <span class="service-price">R$ 40–150/ano</span>
+                </div>
+                <p>Nome, extensão e disponibilidade determinam o preço. Domínios especiais podem custar mais.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="4" width="18" height="6" rx="1.5" />
+                  <rect x="3" y="14" width="18" height="6" rx="1.5" />
+                  <circle cx="7" cy="7" r="0.8" fill="currentColor" />
+                  <circle cx="7" cy="17" r="0.8" fill="currentColor" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>Hospedagem</h3>
+                  <span class="service-price">R$ 0 inicialmente</span>
+                </div>
+                <p>Plano gratuito compatível com uso comercial, se suficiente. Plano pago conforme consumo.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <ellipse cx="12" cy="6" rx="8" ry="3" />
+                  <path d="M4 6v6c0 1.66 3.58 3 8 3s8-1.34 8-3V6" />
+                  <path d="M4 12v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>Banco de dados e armazenamento</h3>
+                  <span class="service-price">R$ 0 inicialmente</span>
+                </div>
+                <p>Plano pago, se necessário: US$ 25–30/mês ou mais, inclusive no primeiro mês.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z" />
+                  <circle cx="7.5" cy="17.5" r="1.5" />
+                  <circle cx="17.5" cy="17.5" r="1.5" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>Frete / Melhor Envio</h3>
+                  <span class="service-price">Sem mensalidade de API</span>
+                </div>
+                <p>Cotação automática pelo CEP. Fretes e etiquetas são cobrados separadamente.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="3" y="5" width="18" height="14" rx="2" />
+                  <path d="m3 7 9 6 9-6" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>E-mail transacional</h3>
+                  <span class="service-price">R$ 0 inicialmente</span>
+                </div>
+                <p>Confirmações e comprovantes dentro da franquia do fornecedor.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <path d="M21 11.5a8.5 8.5 0 0 1-12.3 7.6L3 20l1.1-5.1A8.5 8.5 0 1 1 21 11.5Z" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>WhatsApp</h3>
+                  <span class="service-price">Por mensagem</span>
+                </div>
+                <p>API oficial ou fornecedor autorizado. Tarifa conforme categoria, plataforma e volume.</p>
+              </div>
+            </article>
+
+            <article class="service-item">
+              <div class="service-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24">
+                  <rect x="2" y="5" width="20" height="14" rx="2" />
+                  <path d="M2 10h20M6 15h4" />
+                </svg>
+              </div>
+              <div class="service-body">
+                <div class="service-row-top">
+                  <h3>Pagamentos online</h3>
+                  <span class="service-price">Taxa por transação</span>
+                </div>
+                <p>Conforme o provedor e as condições comerciais da conta.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 5: SIMULAÇÃO DO PRIMEIRO MÊS -->
+      <section class="sec" id="simulacao">
+        <p class="mono" style="margin: 0">03 / PREVISÃO DE INVESTIMENTO</p>
+        <h2>Simulação do primeiro mês.</h2>
+        <p class="copy">
+          Cenário ilustrativo com base em 100 pedidos mensais (três notificações por pedido a R$ 0,06–0,07 por mensagem)
+          somado ao registro anual do domínio.
+        </p>
+
+        <div class="sim-grid" style="margin-top: clamp(32px, 5vw, 52px)">
+          <div class="sim-card">
+            <div class="sim-total-row">
+              <div>
+                <div class="labor-price-label">SIMULAÇÃO DO PRIMEIRO MÊS</div>
+                <div class="sim-amount" id="simAmount">R$ 58–171</div>
+                <div class="sim-breakdown" id="simBreakdown">
+                  Domínio R$ 40–150 + WhatsApp R$ 18–21 (100 pedidos × 3 notificações × R$ 0,06–0,07).
+                </div>
+              </div>
+            </div>
+
+            <div class="sim-controls">
+              <div>
+                <div class="control-head">
+                  <span class="mono">VOLUME SIMULADO DE PEDIDOS</span>
+                  <span class="control-val" id="ordersOut">100 pedidos/mês</span>
+                </div>
+                <input
+                  type="range"
+                  class="hairline-range"
+                  id="ordersRange"
+                  min="50"
+                  max="1000"
+                  step="50"
+                  value="100"
+                  aria-label="Volume simulado de pedidos no primeiro mês"
+                />
+              </div>
+
+              <div>
+                <div class="control-head">
+                  <span class="mono">FAIXA DE DOMÍNIO</span>
+                </div>
+                <div class="toggle-chip-row">
+                  <button type="button" class="chip-btn active" data-domain="range">Faixa R$ 40–150</button>
+                  <button type="button" class="chip-btn" data-domain="min">R$ 40 (.com.br)</button>
+                  <button type="button" class="chip-btn" data-domain="max">R$ 150 (especial)</button>
+                </div>
+              </div>
+
+              <div>
+                <div class="control-head">
+                  <span class="mono">COMPOSIÇÃO NO RESUMO</span>
+                </div>
+                <div class="toggle-chip-row">
+                  <button type="button" class="chip-btn active" data-include-labor="false">
+                    Somente externos (R$ 58–171)
+                  </button>
+                  <button type="button" class="chip-btn" data-include-labor="true">
+                    + 1ª parcela mão de obra (R$ 500)
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="sim-disclaimer">
+              Valor ilustrativo, não uma tarifa garantida. Não inclui fretes, taxas de pagamento ou infraestrutura paga.
+              O volume de pedidos, acessos, imagens e operações ainda não foi dimensionado; cobranças podem surgir já no
+              primeiro mês. Planos em dólar estão sujeitos ao câmbio e às taxas aplicáveis.
+            </p>
+          </div>
+
+          <div>
+            <div class="visual-frame" data-reveal>
+              <img
+                src="./assets/delivery-precision.jpg"
+                alt="Prisma modular escuro sobre grade metálica de precisão com refração azul"
+                loading="lazy"
+              />
+            </div>
+            <div class="visual-caption">
+              <span>CENÁRIO BASE: 100 PEDIDOS</span>
+              <span>ESTIMATIVA TRANSPARENTE</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 6: CONDIÇÕES DE ENTREGA (01 · 02 · 03) -->
+      <section class="sec" id="condicoes">
+        <p class="mono" style="margin: 0">04 / CONDIÇÕES DE ENTREGA</p>
+        <h2>Responsabilidades após<br />a publicação.</h2>
+
+        <div class="clauses-grid">
+          <article class="clause-item">
+            <span class="clause-idx">01</span>
+            <h3>Integração com WhatsApp</h3>
+            <p>
+              O cadastro e a verificação para uso da API da Meta ainda precisam ser realizados. A integração poderá
+              utilizar a API direta ou um fornecedor autorizado, conforme viabilidade. Aprovações e configurações
+              externas podem ampliar o prazo desta funcionalidade.
+            </p>
+          </article>
+
+          <article class="clause-item">
+            <span class="clause-idx">02</span>
+            <h3>Entrega e manutenção</h3>
+            <p>
+              O desenvolvimento, os testes e as funcionalidades previstas no escopo serão entregues conforme contrato.
+              Falhas vinculadas ao escopo serão tratadas nos termos da garantia contratual. Alterações posteriores,
+              novas funcionalidades e manutenção contínua poderão ser contratadas à parte, sem mensalidade obrigatória.
+            </p>
+          </article>
+
+          <article class="clause-item">
+            <span class="clause-idx">03</span>
+            <h3>Responsabilidade financeira</h3>
+            <p>
+              Serviços de terceiros serão contratados mediante aprovação da cliente e, preferencialmente, pagos
+              diretamente por ela em contas de sua titularidade.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- STAGE 7: ASSINATURA / FECHAMENTO -->
+      <section class="sec" id="assinatura" style="border-bottom: 0">
+        <div class="close-grid">
+          <div class="avatar-shell" id="bioAvatar">
+            <img
+              class="avatar"
+              src="./assets/pedro-foggiato-photo.jpg"
+              alt="Pedro Luiz Foggiato, fundador da Uzzo Solutions"
+              loading="lazy"
+            />
+          </div>
+          <div class="bio-copy" id="bioCopy">
+            <img
+              class="bio-brand-mark"
+              src="./assets/logo-uzzo-white.png"
+              alt="Uzzo Solutions"
+              loading="lazy"
+            />
+            <p class="mono" style="margin: 0">ESTIMATIVA COMERCIAL · 03 DEZ 2026</p>
+            <h2 class="bio-title">Pronto para iniciar com clareza.</h2>
+            <p class="bio-desc">
+              Mão de obra fechada em R$ 1.500,00 (3x de R$ 500,00 — opção de 15 dias ou 2x de 30 dias) e infraestrutura
+              transparente sob controle direto da cliente.
+            </p>
+            <div class="bio-actions">
+              <button type="button" class="btn-primary" data-print>
+                Salvar ou imprimir em PDF <span class="btn-arrow">↗</span>
+              </button>
+              <div class="ul-links">
+                <a href="#mao-de-obra">REVER PARCELAS ↑</a>
+                <a href="#servicos">REVER SERVIÇOS ↑</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Docked right-edge cut card matching pedrofoggiato.com -->
+    <a class="bio-dock" id="bioDock" href="#mao-de-obra" aria-label="Ir para Mão de Obra e Parcelamento">
+      <img src="./assets/pedro-foggiato-photo.jpg" alt="Pedro Foggiato" />
+      <div class="bio-dock-copy">
+        <span class="bio-dock-kicker">MÃO DE OBRA · 3X DE R$ 500</span>
+        <span class="bio-dock-title">R$ 1.500,00 <span>↗</span></span>
+      </div>
+    </a>
+
+    <footer>
+      <span>ESTIMATIVA COMERCIAL · LOJA VIRTUAL (VAREJO E ATACADO)</span>
+      <span>03 DEZ 2026 · UZZO SOLUTIONS</span>
+    </footer>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
