@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#000000" />
+  <title>Biografia | Pedro Luiz Foggiato</title>
+  <meta name="description" content="Trajetória de Pedro Luiz Foggiato: fundador da Uzzo Solutions, base Full Stack e formação prática em Linux, redes, cloud, IAM e segurança defensiva." />
+  <meta name="author" content="Pedro Foggiato" />
+  <link rel="canonical" href="https://pedrofoggiato.com/biografia/" />
+  <link rel="icon" href="../assets/favicon.png?v=3" type="image/png" sizes="48x48" />
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png?v=3" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #06070b;
+      --ink: #ffffff;
+      --body: rgba(255, 255, 255, 0.78);
+      --sub: #86868b;
+      --rule: rgba(255, 255, 255, 0.14);
+      --royal: #1a2ffb;
+      --royal-bright: #4d6bff;
+      --ease: cubic-bezier(0.19, 1, 0.22, 1);
+      --px: clamp(20px, 5vw, 72px);
+    }
+    * { box-sizing: border-box; }
+    ::selection { background: var(--royal); color: #fff; }
+    html {
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.2) #000000;
+    }
+    html::-webkit-scrollbar { width: 5px; }
+    html::-webkit-scrollbar-track { background: #000000; }
+    html::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 999px; }
+    html::-webkit-scrollbar-thumb:hover { background: var(--royal-bright); }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow-x: clip;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    /* Shared Minimal Header + Mobile Drawer */
+    .hdr {
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 80;
+      padding: 16px var(--px);
+      display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid transparent;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+    .hdr.scrolled, .hdr.menu-open {
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      border-bottom-color: var(--rule);
+    }
+    .brand {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.1em;
+      text-transform: uppercase; min-height: 36px;
+    }
+    .nav {
+      display: flex; align-items: center; gap: 22px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em;
+    }
+    .nav a { color: var(--sub); transition: color 0.2s; padding: 6px 0; }
+    .nav a:hover, .nav a[aria-current="page"] { color: var(--ink); }
+    .nav .nav-btn {
+      color: var(--bg); background: var(--ink);
+      padding: 8px 15px; border-radius: 4px; font-weight: 500;
+      transition: background 0.25s var(--ease), color 0.25s var(--ease);
+    }
+    .nav .nav-btn:hover { background: var(--royal); color: var(--ink); }
+
+    .menu-btn {
+      display: none;
+      width: 40px; height: 40px; padding: 0; border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(12, 14, 22, 0.65);
+      backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+      color: var(--ink); cursor: pointer;
+      align-items: center; justify-content: center; flex-direction: column; gap: 5px;
+    }
+    .menu-btn span {
+      display: block; width: 16px; height: 1.5px; background: currentColor;
+      transition: transform 0.35s var(--ease);
+    }
+    .menu-btn[aria-expanded="true"] span:first-child { transform: translateY(3.25px) rotate(45deg); }
+    .menu-btn[aria-expanded="true"] span:last-child { transform: translateY(-3.25px) rotate(-45deg); }
+
+    .mobile-drawer {
+      position: fixed; inset: 0; z-index: 75;
+      padding: 92px var(--px) 40px;
+      background: rgba(4, 5, 10, 0.92);
+      backdrop-filter: blur(26px) saturate(150%);
+      -webkit-backdrop-filter: blur(26px) saturate(150%);
+      display: flex; flex-direction: column; justify-content: space-between;
+      opacity: 0; pointer-events: none; transform: translate3d(0, -14px, 0);
+      transition: opacity 0.4s var(--ease), transform 0.5s var(--ease);
+    }
+    .mobile-drawer.open { opacity: 1; pointer-events: auto; transform: translate3d(0, 0, 0); }
+    .drawer-links { display: flex; flex-direction: column; border-top: 1px solid var(--rule); }
+    .drawer-links a {
+      display: flex; align-items: center; justify-content: space-between;
+      min-height: 54px; font-size: 20px; font-weight: 600; letter-spacing: -0.025em;
+      border-bottom: 1px solid var(--rule);
+    }
+    .drawer-links a span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--sub); }
+    .drawer-foot { display: flex; flex-wrap: wrap; gap: 18px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+    .drawer-foot a { min-height: 44px; display: inline-flex; align-items: center; border-bottom: 1px solid var(--rule); }
+
+    .mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sub);
+    }
+
+    /* Editorial Bio Hero (distinct from home sticky globe stage) */
+    .bio-hero {
+      max-width: 1160px; margin: 0 auto;
+      padding: clamp(104px, 14vh, 148px) var(--px) clamp(56px, 8vw, 88px);
+      border-bottom: 1px solid var(--rule);
+    }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 8px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--sub);
+      margin-bottom: 28px; min-height: 36px;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: var(--ink); }
+
+    .hero-layout {
+      display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center;
+    }
+    .portrait-wrap {
+      position: relative; max-width: 240px;
+      will-change: transform;
+    }
+    .portrait-wrap img {
+      width: 100%; display: block; border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      filter: grayscale(100%) contrast(1.06);
+      transition: filter 0.6s var(--ease);
+    }
+    .portrait-wrap:hover img { filter: grayscale(15%) contrast(1.04); }
+
+    .bio-hero h1 {
+      margin: 12px 0 18px;
+      font-size: clamp(2.1rem, 5.2vw, 4.1rem);
+      font-weight: 700; line-height: 1.02; letter-spacing: -0.04em;
+      text-wrap: balance;
+    }
+    .bio-hero h1 span { color: var(--sub); font-weight: 500; }
+    .bio-lede {
+      margin: 0; font-size: clamp(1.05rem, 1.45vw, 1.24rem);
+      line-height: 1.56; color: var(--body); max-width: 52ch; text-wrap: pretty;
+    }
+
+    /* Fact Strip */
+    .facts {
+      margin-top: 32px; padding-top: 24px;
+      border-top: 1px solid var(--rule);
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 18px 28px;
+    }
+    .fact dt {
+      font-family: 'IBM Plex Mono', monospace; font-size: 10px;
+      letter-spacing: 0.12em; text-transform: uppercase; color: var(--sub);
+      margin-bottom: 6px;
+    }
+    .fact dd { margin: 0; font-size: 14px; font-weight: 500; color: var(--ink); }
+
+    /* Narrative Chapters */
+    .chapters {
+      max-width: 1160px; margin: 0 auto;
+      padding: 0 var(--px);
+    }
+    .chapter {
+      padding: clamp(52px, 8vw, 92px) 0;
+      border-bottom: 1px solid var(--rule);
+      display: grid; grid-template-columns: 1fr; gap: 24px 56px; align-items: start;
+      opacity: 0; transform: translate3d(0, 26px, 0);
+      transition: opacity 0.8s var(--ease), transform 0.85s var(--ease);
+    }
+    .chapter.in { opacity: 1; transform: translate3d(0, 0, 0); }
+
+    .chap-aside { display: flex; flex-direction: column; gap: 10px; }
+    .chap-num { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--royal-bright); letter-spacing: 0.12em; }
+    .chap-aside h2 {
+      margin: 0; font-size: clamp(1.45rem, 2.8vw, 2.2rem);
+      font-weight: 600; letter-spacing: -0.03em; line-height: 1.08;
+    }
+
+    .chap-body { max-width: 62ch; }
+    .chap-body p {
+      margin: 0 0 18px;
+      font-size: clamp(1rem, 1.15vw, 1.08rem);
+      line-height: 1.68;
+      color: var(--body);
+    }
+    .chap-body p:last-child { margin-bottom: 0; }
+    .chap-body strong { color: var(--ink); font-weight: 600; }
+    .chap-body code {
+      font-family: 'IBM Plex Mono', monospace; font-size: 0.9em;
+      color: #93c5fd; background: rgba(26, 47, 251, 0.12);
+      padding: 2px 6px; border-radius: 4px;
+    }
+
+    .quote-note {
+      margin: 22px 0;
+      padding: 18px 22px;
+      border-left: 2px solid var(--royal-bright);
+      background: var(--surface);
+      font-size: clamp(1.02rem, 1.3vw, 1.15rem);
+      line-height: 1.5; color: var(--ink);
+    }
+
+    .proof-links {
+      display: flex; flex-wrap: wrap; gap: 16px 24px;
+      margin-top: 24px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 0.08em;
+    }
+    .proof-links a {
+      min-height: 40px; display: inline-flex; align-items: center; gap: 6px;
+      border-bottom: 1px solid rgba(255,255,255,0.3); color: var(--ink);
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .proof-links a:hover { color: var(--royal-bright); border-color: var(--royal-bright); }
+
+    /* Terminal Practice Snapshot Strip */
+    .term-list {
+      display: grid; grid-template-columns: 1fr; gap: 12px;
+      margin-top: 22px;
+    }
+    .term-item {
+      padding: 16px 18px;
+      border: 1px solid var(--rule);
+      border-radius: 8px;
+      background: var(--surface);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 18px;
+    }
+    .term-item strong { font-size: 14px; font-weight: 600; color: var(--ink); }
+    .term-item span { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--sub); }
+
+    footer {
+      max-width: 1160px; margin: 0 auto;
+      padding: 32px var(--px) 52px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px;
+      font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--sub);
+    }
+
+    @media (min-width: 840px) {
+      .hero-layout { grid-template-columns: 240px 1fr; gap: 52px; }
+      .chapter { grid-template-columns: 0.42fr 0.58fr; }
+      .chap-aside { position: sticky; top: 104px; }
+      .term-list { grid-template-columns: 1fr 1fr; }
+    }
+    @media (max-width: 760px) {
+      .nav a:not(.nav-btn) { display: none; }
+      .menu-btn { display: inline-flex; }
+      .nav { gap: 10px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .chapter { opacity: 1; transform: none; }
+      .portrait-wrap { transform: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="hdr" id="hdr">
+    <a class="brand" href="/" id="brandHome">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 4h14v3.2H8.4v4.1h8.8v3.1H8.4V20H5V4Z" fill="#fff"/>
+        <circle cx="19" cy="18" r="2.2" fill="#1a2ffb"/>
+      </svg>
+      <span>PEDRO FOGGIATO</span>
+    </a>
+    <nav class="nav">
+      <a href="/#skills">SKILLS</a>
+      <a href="/#lab">LAB 001</a>
+      <a href="/biografia/" aria-current="page">BIOGRAFIA</a>
+      <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+      <a class="nav-btn" href="/blog/">BLOG</a>
+      <button type="button" class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDrawer">
+        <span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+    <div class="drawer-links">
+      <a href="/" id="drawerHome" data-close-drawer>Início <span>00</span></a>
+      <a href="/biografia/" data-close-drawer>Biografia <span>01</span></a>
+      <a href="/blog/" data-close-drawer>Blog &amp; Labs <span>↗</span></a>
+    </div>
+    <div class="drawer-foot">
+      <a href="https://www.uzzosolutions.com/pedro-foggiato" target="_blank" rel="noopener noreferrer">UZZO SOLUTIONS ↗</a>
+      <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+      <a href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+    </div>
+  </div>
+
+  <main>
+    <section class="bio-hero">
+      <a class="back-link" href="/" id="backLink">← Voltar ao início</a>
+
+      <div class="hero-layout">
+        <div class="portrait-wrap" id="portraitWrap">
+          <img src="../assets/pedro-foggiato-photo.jpg" alt="Pedro Luiz Foggiato, fundador da Uzzo Solutions" />
+        </div>
+        <div>
+          <p class="mono" style="margin:0;">BIOGRAFIA · PEDRO LUIZ FOGGIATO</p>
+          <h1>Da entrega de produto <span>à defesa de sistemas.</span></h1>
+          <p class="bio-lede">Fundador da Uzzo Solutions com base em Systems Engineering pela Cubos Academy. Documentando a construção prática de Linux, redes, cloud, IAM e segurança defensiva.</p>
+        </div>
+      </div>
+
+      <dl class="facts">
+        <div class="fact"><dt>Atuação atual</dt><dd>Fundador · Uzzo Solutions</dd></div>
+        <div class="fact"><dt>Base técnica</dt><dd>Systems Engineering (Cubos Academy) &amp; Web</dd></div>
+        <div class="fact"><dt>Frentes em foco</dt><dd>Linux, Redes, Cloud, IAM &amp; Defesa</dd></div>
+        <div class="fact"><dt>Método</dt><dd>Laboratório real, vídeo e evidência</dd></div>
+      </dl>
+    </section>
+
+    <div class="chapters">
+      <article class="chapter" data-chap>
+        <div class="chap-aside">
+          <span class="chap-num">01 / ORIGEM</span>
+          <h2>Da Cubos Academy e da Uzzo até o sistema operacional.</h2>
+        </div>
+        <div class="chap-body">
+          <p>Minha trajetória em tecnologia começou construindo software que precisa rodar na ponta do usuário. Com base em <strong>Systems Engineering pela Cubos Academy</strong>, fundei a <strong>Uzzo Solutions</strong> conectando estratégia, arquitetura de interface, desenvolvimento web e automações em produção.</p>
+          <p>Colocar sistemas reais no ar mostra rápido onde termina o código da aplicação e onde começa o terreno que sustenta tudo: usuários, permissões, processos, rede e identidade. Sem enxergar essa base, qualquer aplicação fica apoiada em suposições.</p>
+          <div class="proof-links">
+            <a href="https://www.uzzosolutions.com/pedro-foggiato" target="_blank" rel="noopener noreferrer">Perfil na Uzzo Solutions ↗</a>
+            <a href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">LinkedIn ↗</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="chapter" data-chap>
+        <div class="chap-aside">
+          <span class="chap-num">02 / O TESTE REAL</span>
+          <h2>“Era só o find. Virou root.”</h2>
+        </div>
+        <div class="chap-body">
+          <p>O <strong>Lab 001</strong> nasceu estudando políticas de <code>sudoers</code>, menor privilégio e comportamentos catalogados no <strong>GTFOBins</strong>.</p>
+          <p>A pergunta era objetiva: o que acontece quando uma regra autoriza apenas <code>/usr/bin/find</code> como root sem senha? No laboratório real (registrado em vídeo no YouTube e em versão interativa no blog), <code>sudo find . -exec /bin/sh \; -quit</code> entrega um shell <code>uid=0(root)</code> sem CVE nem malware — porque o binário apenas executou uma capacidade legítima sob privilégio excessivo.</p>
+          <blockquote class="quote-note">Permissão aparente não é capacidade real. Configuração que parece segura no papel só prova seu limite quando alguém testa na máquina.</blockquote>
+          <p>Fechar o ciclo foi a parte decisiva: trocar a liberação de uma ferramenta inteira pela necessidade real (leitura pontual de log), remover a regra via <code>visudo</code>, aplicar controle granular com <code>setfacl</code> e revalidar que a rota fechou.</p>
+          <div class="proof-links">
+            <a href="/blog/sudoers-least-privilege-find-root/">Abrir Lab 001 no Blog ↗</a>
+            <a href="https://youtu.be/bPdpXPVz1OI" target="_blank" rel="noopener noreferrer">Assistir vídeo no YouTube ↗</a>
+            <a href="https://dev.to/pedrofoggiato/uma-linha-errada-no-sudoers-e-virei-root-5cmc" target="_blank" rel="noopener noreferrer">Artigo no Dev.to ↗</a>
+          </div>
+        </div>
+      </article>
+
+      <article class="chapter" data-chap style="border-bottom:0;">
+        <div class="chap-aside">
+          <span class="chap-num">03 / DIREÇÃO</span>
+          <h2>Fundamento diário em aberto.</h2>
+        </div>
+        <div class="chap-body">
+          <p>Sigo construindo repertório técnico em paralelo à operação da Uzzo Solutions, transformando prática em bancada e erro documentado em material público verificável:</p>
+          <div class="term-list">
+            <div class="term-item">
+              <strong>Privilégio &amp; Sistema</strong>
+              <span>LINUX · PERMISSÕES · PROCESSOS</span>
+            </div>
+            <div class="term-item">
+              <strong>Identidade &amp; Cloud</strong>
+              <span>IAM · LEAST PRIVILEGE · POLÍTICAS</span>
+            </div>
+            <div class="term-item">
+              <strong>Segurança Defensiva</strong>
+              <span>LOGS · SUPERFÍCIE · EVIDÊNCIA</span>
+            </div>
+            <div class="term-item">
+              <strong>Automação &amp; Código</strong>
+              <span>FULL STACK · FLUXOS REPETÍVEIS</span>
+            </div>
+          </div>
+          <div class="proof-links">
+            <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">Repositórios no GitHub ↗</a>
+            <a href="/blog/">Todos os laboratórios →</a>
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  <footer>
+    <span>© 2026 Pedro Luiz Foggiato</span>
+    <span>DO PRODUTO À CAMADA CRÍTICA</span>
+  </footer>
+
+  <script>
+    const hdr = document.getElementById('hdr');
+    const menuBtn = document.getElementById('menuBtn');
+    const mobileDrawer = document.getElementById('mobileDrawer');
+    const portrait = document.getElementById('portraitWrap');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let menuOpen = false;
+
+    function setMenu(open) {
+      menuOpen = open;
+      menuBtn.setAttribute('aria-expanded', String(open));
+      mobileDrawer.classList.toggle('open', open);
+      mobileDrawer.setAttribute('aria-hidden', String(!open));
+      hdr.classList.toggle('menu-open', open);
+    }
+    menuBtn.addEventListener('click', () => setMenu(!menuOpen));
+    document.querySelectorAll('[data-close-drawer]').forEach(el => {
+      el.addEventListener('click', () => setMenu(false));
+    });
+    window.addEventListener('keydown', e => { if (e.key === 'Escape' && menuOpen) setMenu(false); });
+
+    // If opened from local preview concept switcher, back button returns seamlessly to it
+    function bindBack(el) {
+      if (!el) return;
+      el.addEventListener('click', (e) => {
+        if (document.referrer && document.referrer.includes('/previews/')) {
+          e.preventDefault();
+          history.back();
+        }
+      });
+    }
+    bindBack(document.getElementById('backLink'));
+    bindBack(document.getElementById('brandHome'));
+    bindBack(document.getElementById('drawerHome'));
+
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+    }, { threshold: 0.14 });
+    document.querySelectorAll('[data-chap]').forEach(el => io.observe(el));
+
+    window.addEventListener('scroll', () => {
+      const sy = window.scrollY;
+      hdr.classList.toggle('scrolled', sy > 24);
+      if (!reduce && window.innerWidth >= 840 && portrait) {
+        portrait.style.transform = `translate3d(0, ${(Math.min(sy, 400) * 0.08).toFixed(1)}px, 0)`;
+      }
+    }, { passive: true });
+  </script>
+</body>
+</html>

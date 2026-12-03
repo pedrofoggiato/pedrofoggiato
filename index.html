@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#08090d" />
+    <meta name="theme-color" content="#000000" />
     <meta name="google-site-verification" content="QdRn0dxO1GtoSvScuud10HSMKqhm7QGSUVDw8UCFhO4" />
     <title>Pedro Foggiato | DevSecOps em construção</title>
     <meta name="description" content="Pedro Foggiato é estudante de DevSecOps com base Full Stack. Documenta estudos e projetos sobre Linux, redes, cloud, IAM, segurança defensiva e automação." />
@@ -12,6 +12,7 @@
     <link rel="apple-touch-icon" href="./assets/apple-touch-icon.png?v=3" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="pt_BR" />
     <meta property="og:site_name" content="Pedro Foggiato" />
@@ -25,54 +26,543 @@
     <meta name="twitter:title" content="Pedro Foggiato | DevSecOps em construção" />
     <meta name="twitter:description" content="Estudante de DevSecOps com base Full Stack." />
     <meta name="twitter:image" content="https://pedrofoggiato.com/assets/banner.png" />
-    <link rel="stylesheet" href="/styles.css?v=20260922-blog-2" />
+    <link rel="stylesheet" href="/home.css?v=20261203" />
     <meta name="author" content="Pedro Foggiato" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://pedrofoggiato.com/#pedro-foggiato","name":"Pedro Foggiato","alternateName":["Pedro Luiz Foggiato","Pedro Luís Foggiato","Pedro Foggiatto"],"url":"https://pedrofoggiato.com/","image":"https://pedrofoggiato.com/assets/pedro-foggiato-photo.jpg","jobTitle":"Estudante de DevSecOps","description":"Estudante de DevSecOps com base em desenvolvimento Full Stack, fundador da Uzzo Solutions.","knowsAbout":["DevSecOps","Segurança defensiva","Cloud e IAM","Linux","Desenvolvimento Full Stack","Automação"],"sameAs":["https://www.linkedin.com/in/pedrofoggiato/","https://github.com/pedrofoggiato","https://www.uzzosolutions.com/","https://www.uzzosolutions.com/pedro-foggiato","https://x.com/pedrofoggiato","https://www.facebook.com/pedroluizfoggiato/","https://www.reddit.com/user/pedrofoggiato/","https://dev.to/pedrofoggiato","https://medium.com/@pedrofoggiato","https://bsky.app/profile/pedrofoggiato.bsky.social","https://open.spotify.com/user/31i7nldj4y7vo3gcblcab6moinx4","https://www.youtube.com/@pedrofoggiato"],"worksFor":{"@type":"Organization","name":"Uzzo Solutions","url":"https://www.uzzosolutions.com/"},"alumniOf":{"@type":"EducationalOrganization","name":"Cubos Academy"},"hasCredential":[{"@type":"EducationalOccupationalCredential","credentialCategory":"certificate","about":"Systems Engineering","recognizedBy":{"@type":"Organization","name":"Cubos Academy"}}],"address":{"@type":"PostalAddress","addressCountry":"BR"},"inLanguage":"pt-BR"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"ProfilePage","mainEntity":{"@type":"Person","@id":"https://pedrofoggiato.com/#pedro-foggiato","name":"Pedro Foggiato","alternateName":["Pedro Luiz Foggiato","Pedro Luís Foggiato"],"url":"https://pedrofoggiato.com/","image":"https://pedrofoggiato.com/assets/pedro-foggiato-photo.jpg","jobTitle":"Estudante de DevSecOps","description":"Pedro Foggiato é desenvolvedor e estudante de DevSecOps, fundador da Uzzo Solutions. Documenta estudos e laboratórios sobre Linux, cloud, IAM, segurança defensiva e automação.","knowsAbout":["DevSecOps","Segurança defensiva","Cloud e IAM","Linux","Desenvolvimento Full Stack","Automação"],"sameAs":["https://www.linkedin.com/in/pedrofoggiato/","https://github.com/pedrofoggiato","https://www.uzzosolutions.com/","https://www.uzzosolutions.com/pedro-foggiato","https://x.com/pedrofoggiato","https://www.facebook.com/pedroluizfoggiato/","https://www.reddit.com/user/pedrofoggiato","https://dev.to/pedrofoggiato","https://medium.com/@pedrofoggiato","https://bsky.app/profile/pedrofoggiato.bsky.social","https://open.spotify.com/user/31i7nldj4y7vo3gcblcab6moinx4","https://www.youtube.com/@pedrofoggiato"],"worksFor":{"@type":"Organization","name":"Uzzo Solutions","url":"https://www.uzzosolutions.com/"},"alumniOf":{"@type":"EducationalOrganization","name":"Cubos Academy"},"hasCredential":[{"@type":"EducationalOccupationalCredential","credentialCategory":"certificate","about":"Systems Engineering","recognizedBy":{"@type":"Organization","name":"Cubos Academy"}}],"address":{"@type":"PostalAddress","addressCountry":"BR"},"inLanguage":"pt-BR"}}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoObject","name":"Uma linha errada no sudoers e esse usuário virou root (laboratório real)","description":"Laboratório real mostrando como uma regra de sudo mal configurada (NOPASSWD) abre uma porta que ninguém percebe — sem roubar senha, sem malware, sem 0-day. Só uma linha.","thumbnailUrl":"https://i.ytimg.com/vi/bPdpXPVz1OI/hqdefault.jpg","uploadDate":"2026-09-17","embedUrl":"https://www.youtube.com/embed/bPdpXPVz1OI","contentUrl":"https://youtu.be/bPdpXPVz1OI","publisher":{"@type":"Person","name":"Pedro Foggiato","url":"https://pedrofoggiato.com/"}}</script>
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Quem é Pedro Foggiato?","acceptedAnswer":{"@type":"Answer","text":"Pedro Foggiato (Pedro Luiz Foggiato) é desenvolvedor e estudante de DevSecOps, fundador da Uzzo Solutions. Documenta publicamente estudos e laboratórios de Linux, cloud, IAM e segurança defensiva em pedrofoggiato.com e no GitHub."}}]}</script>
   </head>
   <body>
-    <header class="nav"><div class="nav-inner"><a class="wordmark" href="#inicio" aria-label="Pedro Foggiato"><img src="./assets/mark-f.png" alt="Pedro Foggiato" class="mark" /></a><nav class="nav-links"><a href="/blog/">Blog</a><a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GitHub</a></nav></div></header>
-    <main id="inicio">
-      <section class="hero">
-        <img src="./assets/mark-f.png" alt="" class="hero-mark" aria-hidden="true" />
-        <p class="eyebrow">PEDRO FOGGIATO / DEVSECOPS IN PROGRESS</p>
-        <h1>Construindo sistemas.<br /><span class="accent">// aprendendo a protegê-los</span></h1>
-        <p class="lede">Estou em transição do desenvolvimento Full Stack para DevSecOps. Aqui documento a prática por trás de Linux, redes, cloud, IAM, segurança defensiva e automação.</p>
-        <div class="actions"><a class="button" href="/blog/">Explorar o blog <span>→</span></a><a class="text-link" href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">Ver projetos no GitHub ↗</a><a class="text-link" href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">Conectar no LinkedIn ↗</a></div>
-        <div class="signal" aria-hidden="true"><i></i><i></i><i></i><span>learning in public</span></div>
+    <header class="hdr" id="hdr">
+      <a class="brand" href="#top" aria-label="Pedro Foggiato">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M5 4h14v3.2H8.4v4.1h8.8v3.1H8.4V20H5V4Z" fill="#fff"/>
+          <circle cx="19" cy="18" r="2.2" fill="#1a2ffb"/>
+        </svg>
+        <span>PEDRO FOGGIATO</span>
+      </a>
+      <nav class="nav" aria-label="Navegação principal">
+        <a href="#skills">SKILLS</a>
+        <a href="#lab">LAB 001</a>
+        <a href="#bio">BIOGRAFIA</a>
+        <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        <a class="nav-btn" href="/blog/">BLOG</a>
+        <button type="button" class="menu-btn" id="menuBtn" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileDrawer">
+          <span></span><span></span>
+        </button>
+      </nav>
+    </header>
+
+    <div class="mobile-drawer" id="mobileDrawer" aria-hidden="true">
+      <div class="drawer-links">
+        <a href="#skills" data-close-drawer>Skills &amp; Camadas <span>01</span></a>
+        <a href="#lab" data-close-drawer>Lab 001 · Sudoers <span>02</span></a>
+        <a href="#bio" data-close-drawer>Sobre Pedro <span>03</span></a>
+        <a href="/biografia/">Biografia completa <span>↗</span></a>
+        <a href="/blog/">Blog &amp; Labs <span>↗</span></a>
+      </div>
+      <div class="drawer-foot">
+        <a href="https://www.uzzosolutions.com/" target="_blank" rel="noopener noreferrer">UZZO SOLUTIONS ↗</a>
+        <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+        <a href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+      </div>
+    </div>
+
+    <main id="top">
+      <!-- STAGE 1: STICKY 3-ACT WORD PROGRESSION OVER GLOBE + METABALLS -->
+      <section class="stage-wrap" id="stageWrap">
+        <div class="stage-sticky">
+          <div class="visual-layer" id="visualLayer">
+            <div class="metaballs-bg" id="metaballsMount" aria-hidden="true"></div>
+            <canvas id="globeCanvas" aria-label="Globo interativo"></canvas>
+          </div>
+
+          <div class="word-blur-lens" aria-hidden="true"></div>
+
+          <div class="word-stage">
+            <div class="act-word" id="word0">
+              <h1>Build<span class="dot">.</span></h1>
+              <div class="act-sub">BASE FULL STACK · UZZO SOLUTIONS</div>
+            </div>
+            <div class="act-word" id="word1" style="opacity:0;">
+              <p class="giant">Break<span class="dot">.</span></p>
+              <div class="act-sub">SUPERFÍCIE · PERMISSÕES · LABS REAIS</div>
+            </div>
+            <div class="act-word" id="word2" style="opacity:0;">
+              <p class="giant">Defend<span class="dot">.</span></p>
+              <div class="act-sub">LINUX · IAM · CLOUD · HARDENING</div>
+            </div>
+          </div>
+
+          <div class="stage-foot" id="stageFoot">
+            <button type="button" class="px-toggle" id="pxToggle" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>
+              <span id="pxText">Desligar parallax</span>
+            </button>
+            <div class="step-bars" aria-hidden="true">
+              <span class="on" id="bar0"></span>
+              <span id="bar1"></span>
+              <span id="bar2"></span>
+            </div>
+            <span class="mono" id="actLabel">01 / 03 · SCROLL ↓</span>
+          </div>
+        </div>
       </section>
-      <section id="blog" class="home-blog" aria-labelledby="home-blog-title">
-        <div class="home-blog-heading"><div><p class="eyebrow">BLOG / CADERNO DE LABORATÓRIOS</p><h2 id="home-blog-title">Testei. Quebrei.<br>Vim entender.</h2></div><a class="text-link" href="/blog/">Todos os artigos →</a></div>
-        <article class="home-blog-card">
-          <a class="home-blog-cover" href="/blog/sudoers-least-privilege-find-root/" tabindex="-1" aria-hidden="true"><img src="/assets/social/lab001/devto-sudoers.png" alt="" width="1774" height="887" loading="lazy" style="display:block;max-width:100%;height:auto"></a>
-          <div class="home-blog-copy"><p class="eyebrow">LAB / 001 · LINUX &amp; LEAST PRIVILEGE</p><h3><a href="/blog/sudoers-least-privilege-find-root/">Uma linha no sudoers pode entregar uma máquina inteira.</a></h3><p>Eu queria liberar uma busca de arquivos. Acabei liberando um shell como root. Os comandos, a correção e o que esse lab me ensinou sobre permissões.</p><p class="home-blog-meta"><time datetime="2026-09-22">22 set 2026</time> · laboratório interativo</p><a class="button-ghost" href="/blog/sudoers-least-privilege-find-root/">Ler e explorar o laboratório <span>↗</span></a></div>
-        </article>
+
+      <!-- STAGE 2: APPLE SCRUB MANIFESTO + LIVE HAIRLINES -->
+      <section class="manifesto" id="manifesto">
+        <div class="manifesto-rule manifesto-rule-top" id="mRuleTop" aria-hidden="true"></div>
+        <div class="manifesto-rule manifesto-rule-bot" id="mRuleBot" aria-hidden="true"></div>
+        <p class="mono manifesto-label" id="mLabel" style="margin:6px 0 0;">PEDRO FOGGIATO · DEVSECOPS</p>
+        <div>
+          <p class="manifesto-lead" id="mLead">Construo sistemas na prática e documento o que acontece quando eles precisam resistir: <span class="mkey">Linux, redes, identidade e segurança defensiva</span> em bancada real.</p>
+          <div class="ul-links">
+            <a href="/blog/sudoers-least-privilege-find-root/">EXPLORAR LAB 001 →</a>
+            <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+            <a href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+          </div>
+        </div>
       </section>
-      <section id="quem-e" class="split" data-reveal><div class="split-media"><p class="eyebrow">QUEM É PEDRO FOGGIATO</p><img src="./assets/pedro-foggiato-photo.jpg" alt="Pedro Foggiato, fundador da Uzzo Solutions" class="avatar-photo" width="280" height="280" loading="lazy" /></div><div><h2>Pedro Foggiato é desenvolvedor e estudante de DevSecOps.</h2><p>Pedro Luiz Foggiato, conhecido profissionalmente como Pedro Foggiato, é fundador da Uzzo Solutions e está em transição de desenvolvimento Full Stack para DevSecOps. Documenta publicamente laboratórios de Linux, cloud, IAM e segurança defensiva.</p></div></section>
-      <section id="direcao" class="split" data-reveal><p class="eyebrow">01 / DIREÇÃO</p><div><h2>Não uso DevSecOps como um rótulo pronto.</h2><p>É uma disciplina que estou construindo com fundamento, laboratório e documentação. Minha intenção é entender como sistemas são projetados, operados e defendidos, e compartilhar o que funciona, o que falha e o que muda de ideia no caminho.</p></div></section>
-      <section id="base" class="base" data-reveal><p class="eyebrow">02 / A BASE</p><div class="base-grid"><h2>Produto e código foram o começo.</h2><div><p>Minha trajetória com desenvolvimento Full Stack e a fundação da Uzzo Solutions me deram experiência prática em construir produtos digitais, interfaces e automações.</p><p>Agora aprofundo a camada que torna sistemas confiáveis: infraestrutura, identidade, permissões, observabilidade e segurança.</p><a class="button-ghost" href="https://www.uzzosolutions.com/" target="_blank" rel="noopener noreferrer">Conhecer a Uzzo Solutions <span>↗</span></a></div></div></section>
-      <section id="notas" class="notes" data-reveal><div class="notes-head"><p class="eyebrow">03 / EM ESTUDO</p><h2>Áreas que estou explorando agora.</h2></div><div class="topics"><article><span>01</span><h3>Linux & redes</h3><p>Fundamentos para observar, compreender e operar sistemas.</p></article><article><span>02</span><h3>Cloud & IAM</h3><p>Identidade, permissões e arquitetura com menor privilégio.</p></article><article><span>03</span><h3>Defensive security</h3><p>Superfícies de ataque, controles e resposta baseada em evidência.</p></article><article><span>04</span><h3>Automação</h3><p>Processos repetíveis que tornam a segurança parte da entrega.</p></article></div></section>
-      <section id="laboratorio" class="lab" data-reveal><p class="eyebrow">04 / LABORATÓRIO</p><div class="lab-grid"><h2>Uma linha errada. Um usuário virou root.</h2><div><p>Laboratório real mostrando como uma regra de sudo mal configurada (NOPASSWD) abre uma porta que ninguém percebe — sem roubar senha, sem malware, sem 0-day. Só uma linha.</p><div class="lab-embed"><iframe src="https://www.youtube.com/embed/bPdpXPVz1OI" title="Uma linha errada no sudoers e esse usuário virou root (laboratório real)" loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe></div><a class="button-ghost" href="https://www.youtube.com/@pedrofoggiato" target="_blank" rel="noopener noreferrer">Mais laboratórios no YouTube <span>↗</span></a></div></div></section>
-      <section class="closing" data-reveal><p class="eyebrow">PRÓXIMO PASSO</p><h2>Acompanhe a construção.</h2><p>Projetos, laboratórios e anotações técnicas vivem no GitHub. Minha trajetória profissional está no LinkedIn.</p><div class="actions"><a class="button" href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">Abrir GitHub <span>→</span></a><a class="text-link" href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">Abrir LinkedIn ↗</a></div></section>
+
+      <!-- STAGE 3: STICKY ISOMETRIC LAYERS + CLEAN HAIRLINE SKILLS -->
+      <section class="skills-sec" id="skills">
+        <div class="skills-grid">
+          <div class="skills-left">
+            <div>
+              <p class="mono" style="margin:0;">01 / STACK &amp; DISCIPLINA</p>
+              <h2>Quatro camadas<br />em foco.</h2>
+            </div>
+
+            <svg class="layers-svg" viewBox="0 0 320 260" fill="none" aria-hidden="true">
+              <g class="layer-plate" id="plate3" data-base-y="150">
+                <polygon points="160,150 280,192 160,234 40,192" fill="#05060a" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+              </g>
+              <g class="layer-plate" id="plate2" data-base-y="112">
+                <polygon points="160,112 280,154 160,196 40,154" fill="#05060a" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+              </g>
+              <g class="layer-plate" id="plate1" data-base-y="74">
+                <polygon points="160,74 280,116 160,158 40,116" fill="#05060a" stroke="rgba(255,255,255,0.22)" stroke-width="1.2"/>
+              </g>
+              <g class="layer-plate" id="plate0" data-base-y="36">
+                <polygon points="160,36 280,78 160,120 40,78" fill="#070a18" stroke="#4d6bff" stroke-width="1.6"/>
+              </g>
+            </svg>
+
+            <p class="mono" style="margin:0;">PRÁTICA → EVIDÊNCIA → DEFESA</p>
+          </div>
+
+          <div class="skill-list">
+            <article class="skill-item active" data-layer="0">
+              <span class="skill-idx">01</span>
+              <div class="skill-body">
+                <h3>Linux &amp; Redes</h3>
+                <p>Usuários, grupos, permissões, processos e leitura de tráfego na raiz do sistema.</p>
+                <span class="skill-tags">SYS · SUDOERS · TCP/IP</span>
+              </div>
+            </article>
+
+            <article class="skill-item" data-layer="1">
+              <span class="skill-idx">02</span>
+              <div class="skill-body">
+                <h3>Cloud &amp; IAM</h3>
+                <p>Identidade como perímetro, papéis mínimos e arquitetura com menor privilégio.</p>
+                <span class="skill-tags">IDENTITY · LEAST PRIVILEGE</span>
+              </div>
+            </article>
+
+            <article class="skill-item" data-layer="2">
+              <span class="skill-idx">03</span>
+              <div class="skill-body">
+                <h3>Defensive Security</h3>
+                <p>Investigação de logs, reconstrução de superfície e resposta guiada por evidência.</p>
+                <span class="skill-tags">FORENSICS · LOGS · HARDENING</span>
+              </div>
+            </article>
+
+            <article class="skill-item" data-layer="3">
+              <span class="skill-idx">04</span>
+              <div class="skill-body">
+                <h3>Automação &amp; Código</h3>
+                <p>Base Full Stack aplicada a fluxos repetíveis que tornam segurança parte do deploy.</p>
+                <span class="skill-tags">CI/CD · FULL STACK BASE</span>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- STAGE 4: LAB 001 + BIO -->
+      <section class="sec" id="lab">
+        <div class="lab-split">
+          <div>
+            <p class="mono" style="margin:0;">02 / LAB 001 · 22 SET 2026</p>
+            <h2>Testei. Quebrei.<br />Vim entender.</h2>
+            <p class="copy">Uma regra mal configurada no <code>sudoers</code> entregou root via <code>find</code>. O laboratório completo com vídeo e correção.</p>
+            <div class="ul-links">
+              <a href="/blog/sudoers-least-privilege-find-root/">ABRIR ARTIGO ↗</a>
+              <a href="https://youtu.be/bPdpXPVz1OI" target="_blank" rel="noopener noreferrer">VÍDEO YOUTUBE ↗</a>
+            </div>
+          </div>
+          <div class="lab-img" data-reveal>
+            <img src="./assets/social/lab001/devto-sudoers.png" alt="Lab 001 sudoers" loading="lazy" />
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="bio" style="border-bottom:0;">
+        <div class="close-grid">
+          <div class="avatar-shell" id="bioAvatar">
+            <img class="avatar" src="./assets/pedro-foggiato-photo.jpg" alt="Pedro Foggiato, fundador da Uzzo Solutions" loading="lazy" />
+          </div>
+          <div class="bio-copy" id="bioCopy">
+            <p class="mono" style="margin:0;">03 / UZZO SOLUTIONS · PEDRO FOGGIATO</p>
+            <h2 class="bio-title">Produto e código foram o começo.</h2>
+            <p class="bio-desc">Pedro Luiz Foggiato — fundador da Uzzo Solutions, construindo fundamento técnico entre desenvolvimento e segurança defensiva.</p>
+            <div class="bio-actions">
+              <a class="bio-final-btn" id="bioFinalBtn" href="/biografia/">Ver biografia completa <span class="btn-arrow">↗</span></a>
+              <div class="ul-links">
+                <a href="https://www.uzzosolutions.com/" target="_blank" rel="noopener noreferrer">UZZO ↗</a>
+                <a href="https://github.com/pedrofoggiato" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
+                <a href="https://www.linkedin.com/in/pedrofoggiato/" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
-    <footer><span>© <span id="year"></span> Pedro Luiz Foggiato</span><span>DevSecOps in progress.</span></footer>
+
+    <!-- Docked cut card: rounded left, flush cut right edge (      | -->
+    <a class="bio-dock" id="bioDock" href="/biografia/" aria-label="Abrir página da biografia de Pedro Foggiato">
+      <img src="./assets/pedro-foggiato-photo.jpg" alt="Pedro Foggiato" />
+      <div class="bio-dock-copy">
+        <span class="bio-dock-kicker">PEDRO FOGGIATO</span>
+        <span class="bio-dock-title">Ver biografia <span>↗</span></span>
+      </div>
+    </a>
+
+    <footer>
+      <span>© <span id="year">2026</span> Pedro Luiz Foggiato</span>
+      <span>BUILD · BREAK · DEFEND</span>
+    </footer>
+
     <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
-    <script>
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && "IntersectionObserver" in window) {
-        var revealEls = document.querySelectorAll("[data-reveal]");
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add("is-visible");
-              io.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.15, rootMargin: "0px 0px -60px 0px" });
-        revealEls.forEach(function (el) { io.observe(el); });
-      } else {
-        document.querySelectorAll("[data-reveal]").forEach(function (el) { el.classList.add("is-visible"); });
+    <script type="module">
+      import * as THREE from 'https://esm.sh/three@0.170.0';
+      import {
+        ShaderMount,
+        metaballsFragmentShader,
+        getShaderColorFromString,
+        getShaderNoiseTexture
+      } from 'https://esm.sh/@paper-design/shaders@0.0.84';
+
+      const reduceQuery = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let parallaxOff = reduceQuery || localStorage.getItem('pf_no_parallax') === '1';
+      const pxToggle = document.getElementById('pxToggle');
+      const pxText = document.getElementById('pxText');
+      let shaderMount = null;
+
+      const hdr = document.getElementById('hdr');
+      const menuBtn = document.getElementById('menuBtn');
+      const mobileDrawer = document.getElementById('mobileDrawer');
+      const stageFoot = document.getElementById('stageFoot');
+      const bioAvatar = document.getElementById('bioAvatar');
+      const bioCopy = document.getElementById('bioCopy');
+      const bioDock = document.getElementById('bioDock');
+      const bioSec = document.getElementById('bio');
+      const bioFinalBtn = document.getElementById('bioFinalBtn');
+      let menuOpen = false;
+      let bioInView = false;
+
+      function setMenuOpen(open) {
+        menuOpen = open;
+        menuBtn.setAttribute('aria-expanded', String(open));
+        mobileDrawer.classList.toggle('open', open);
+        mobileDrawer.setAttribute('aria-hidden', String(!open));
+        hdr.classList.toggle('menu-open', open);
+        bioDock.classList.toggle('visible', !open && !bioInView);
       }
+
+      menuBtn.addEventListener('click', () => setMenuOpen(!menuOpen));
+      document.querySelectorAll('[data-close-drawer]').forEach(el => {
+        el.addEventListener('click', () => setMenuOpen(false));
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && menuOpen) setMenuOpen(false);
+      });
+
+      const stageWrap = document.getElementById('stageWrap');
+      const visualLayer = document.getElementById('visualLayer');
+      const canvas = document.getElementById('globeCanvas');
+
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
+      }, { threshold: 0.16 });
+      document.querySelectorAll('[data-reveal]').forEach(el => io.observe(el));
+
+      setTimeout(() => {
+        if (!bioInView && !menuOpen) bioDock.classList.add('visible');
+      }, 550);
+
+      const bioIO = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+          bioInView = entry.isIntersecting;
+          bioDock.classList.toggle('visible', !bioInView && !menuOpen);
+          bioFinalBtn.classList.toggle('spotlight', bioInView);
+        });
+      }, { threshold: 0.12 });
+      bioIO.observe(bioSec);
+
+      // 1. Rear Layer: @paper-design/shaders Metaballs
+      const metaballsEl = document.getElementById('metaballsMount');
+      const palette = ['#060d2e', '#1a2ffb', '#2563eb', '#60a5fa', '#dbeafe'].map(getShaderColorFromString);
+      const noiseTex = getShaderNoiseTexture();
+      function initMetaballs() {
+        shaderMount = new ShaderMount(
+          metaballsEl,
+          metaballsFragmentShader,
+          {
+            u_colorBack: getShaderColorFromString('#000000'),
+            u_colors: palette,
+            u_colorsCount: palette.length,
+            u_size: 0.83,
+            u_count: 10,
+            u_noiseTexture: noiseTex
+          },
+          undefined,
+          parallaxOff ? 0 : 1
+        );
+      }
+      if (noiseTex && !noiseTex.complete) noiseTex.addEventListener('load', initMetaballs, { once: true });
+      else initMetaballs();
+
+      // 2. Mid Layer: Three.js Dot Sphere + Orbital Rings
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
+      camera.position.z = 5.4;
+
+      const group = new THREE.Group();
+      scene.add(group);
+
+      const N = 1700;
+      const positions = new Float32Array(N * 3);
+      const colors = new Float32Array(N * 3);
+      const cWhite = new THREE.Color('#ffffff');
+      const cMuted = new THREE.Color('#71717a');
+      const cRoyal = new THREE.Color('#3b82f6');
+      const golden = Math.PI * (3 - Math.sqrt(5));
+      for (let i = 0; i < N; i++) {
+        const y = 1 - (i / (N - 1)) * 2;
+        const radius = Math.sqrt(1 - y * y);
+        const theta = golden * i;
+        const r = 1.24;
+        positions[i * 3]     = Math.cos(theta) * radius * r;
+        positions[i * 3 + 1] = y * r;
+        positions[i * 3 + 2] = Math.sin(theta) * radius * r;
+        const c = (i % 17 === 0) ? cRoyal : (i % 2 === 0 ? cWhite : cMuted);
+        colors[i * 3] = c.r; colors[i * 3 + 1] = c.g; colors[i * 3 + 2] = c.b;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      pGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      group.add(new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.025, vertexColors: true, transparent: true, opacity: 0.96 })));
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(1.19, 48, 48), new THREE.MeshBasicMaterial({ color: 0x020205, transparent: true, opacity: 0.58 })));
+
+      const arc1 = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.005, 12, 120), new THREE.MeshBasicMaterial({ color: 0x2563eb, transparent: true, opacity: 0.9 }));
+      arc1.rotation.set(Math.PI * 0.36, Math.PI * 0.12, 0);
+      group.add(arc1);
+      const arc2 = new THREE.Mesh(new THREE.TorusGeometry(1.54, 0.004, 12, 120), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.25 }));
+      arc2.rotation.set(-Math.PI * 0.28, Math.PI * 0.3, 0);
+      group.add(arc2);
+
+      function resize() {
+        const s = visualLayer.clientWidth;
+        renderer.setSize(s, s, false);
+      }
+      resize();
+      window.addEventListener('resize', resize);
+
+      let dragX = 0, dragY = 0, down = false, lx = 0, ly = 0, mx = 0, my = 0;
+      const isDesktopPointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches && window.innerWidth >= 820;
+      if (isDesktopPointer) {
+        canvas.addEventListener('pointerdown', e => { down = true; lx = e.clientX; ly = e.clientY; });
+        window.addEventListener('pointerup', () => { down = false; });
+        window.addEventListener('pointermove', e => {
+          mx = (e.clientX / window.innerWidth - 0.5) * 0.5;
+          my = (e.clientY / window.innerHeight - 0.5) * 0.5;
+          if (down) {
+            dragY += (e.clientX - lx) * 0.007;
+            dragX += (e.clientY - ly) * 0.007;
+            lx = e.clientX; ly = e.clientY;
+          }
+        });
+      }
+
+      // 3. Z-Layered 3-Word Sticky Progression + Skills + Manifesto Scrub
+      const words = [document.getElementById('word0'), document.getElementById('word1'), document.getElementById('word2')];
+      const bars = [document.getElementById('bar0'), document.getElementById('bar1'), document.getElementById('bar2')];
+      const actLabel = document.getElementById('actLabel');
+      const skillItems = Array.from(document.querySelectorAll('.skill-item'));
+      const plates = [0, 1, 2, 3].map(i => document.getElementById('plate' + i));
+      const manifestoSec = document.getElementById('manifesto');
+      const mRuleTop = document.getElementById('mRuleTop');
+      const mRuleBot = document.getElementById('mRuleBot');
+      const mLabel = document.getElementById('mLabel');
+      const mLead = document.getElementById('mLead');
+
+      const mWords = [];
+      Array.from(mLead.childNodes).forEach(node => {
+        const isRoyal = node.nodeType === 1 && node.classList.contains('mkey');
+        node.textContent.trim().split(/\s+/).filter(Boolean).forEach(w => {
+          const span = document.createElement('span');
+          span.className = 'mw';
+          if (isRoyal) span.dataset.royal = '1';
+          span.textContent = w + ' ';
+          mWords.push(span);
+        });
+      });
+      mLead.textContent = '';
+      mWords.forEach(s => mLead.appendChild(s));
+
+      function applyParallaxState() {
+        document.body.classList.toggle('no-parallax', parallaxOff);
+        pxToggle.setAttribute('aria-pressed', String(parallaxOff));
+        pxText.textContent = parallaxOff ? 'Ativar parallax' : 'Desligar parallax';
+        if (shaderMount && typeof shaderMount.setSpeed === 'function') {
+          shaderMount.setSpeed(parallaxOff ? 0 : 1);
+        }
+        if (parallaxOff) {
+          mWords.forEach(w => w.classList.add('lit'));
+          document.documentElement.classList.remove('in-stage');
+          stageFoot.style.opacity = '1';
+          stageFoot.style.transform = 'none';
+          stageFoot.style.pointerEvents = '';
+          if (bioAvatar) bioAvatar.style.transform = 'none';
+          if (bioCopy) bioCopy.style.transform = 'none';
+        }
+      }
+      applyParallaxState();
+
+      pxToggle.addEventListener('click', () => {
+        parallaxOff = !parallaxOff;
+        localStorage.setItem('pf_no_parallax', parallaxOff ? '1' : '0');
+        applyParallaxState();
+      });
+
+      function clamp01(v) { return Math.min(1, Math.max(0, v)); }
+
+      function styleAct(el, prog, inStart, plateauStart, plateauEnd, outEnd, isFirst, isLast) {
+        let op = 0, scale = 1, blur = 0;
+        if (isFirst && prog <= plateauEnd) {
+          op = 1; scale = 1; blur = 0;
+        } else if (isLast && prog >= plateauStart) {
+          op = 1; scale = 1; blur = 0;
+        } else if (prog >= plateauStart && prog <= plateauEnd) {
+          op = 1; scale = 1; blur = 0;
+        } else if (prog >= inStart && prog < plateauStart) {
+          const k = clamp01((prog - inStart) / Math.max(0.01, plateauStart - inStart));
+          op = Math.pow(k, 1.15); scale = 0.88 + 0.12 * k; blur = (1 - k) * 6;
+        } else if (prog > plateauEnd && prog <= outEnd) {
+          const k = clamp01((prog - plateauEnd) / Math.max(0.01, outEnd - plateauEnd));
+          op = Math.pow(1 - k, 1.3); scale = 1 + 0.18 * k; blur = k * 8;
+        }
+        el.style.opacity = op.toFixed(3);
+        el.style.transform = `translate3d(0, 0, 0) scale(${scale.toFixed(3)})`;
+        el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : 'none';
+      }
+
+      let curProg = 0;
+      const clock = new THREE.Clock();
+
+      function animate() {
+        const t = parallaxOff ? 0 : clock.getElapsedTime();
+        const sy = window.scrollY;
+        hdr.classList.toggle('scrolled', sy > 24);
+
+        if (!parallaxOff) {
+          const rect = stageWrap.getBoundingClientRect();
+          const vh = window.innerHeight;
+          const total = Math.max(1, stageWrap.offsetHeight - vh);
+          const targetProg = clamp01(-rect.top / total);
+          curProg += (targetProg - curProg) * 0.42;
+
+          document.documentElement.classList.toggle('in-stage', sy < stageWrap.offsetHeight - vh * 0.55);
+
+          styleAct(words[0], curProg, 0.00, 0.00, 0.25, 0.35, true, false);
+          styleAct(words[1], curProg, 0.27, 0.36, 0.62, 0.72, false, false);
+          styleAct(words[2], curProg, 0.64, 0.74, 1.00, 1.00, false, true);
+
+          const activeIdx = curProg < 0.33 ? 0 : (curProg < 0.68 ? 1 : 2);
+          bars.forEach((b, i) => b.classList.toggle('on', i === activeIdx));
+          actLabel.textContent = `0${activeIdx + 1} / 03 · SCROLL ↓`;
+
+          group.rotation.y = t * 0.16 + curProg * 1.4 + mx + dragY;
+          group.rotation.x = 0.22 + my + dragX;
+          arc1.rotation.z = t * 0.2 + curProg * 0.8;
+          arc2.rotation.z = -t * 0.12 - curProg * 0.5;
+          visualLayer.style.transform = `scale(${(1 + curProg * 0.12).toFixed(3)})`;
+
+          if (manifestoSec) {
+            const mr = manifestoSec.getBoundingClientRect();
+            const mp = clamp01((vh * 0.92 - mr.top) / (vh * 0.65));
+            const litCount = Math.round(mp * mWords.length);
+            mWords.forEach((w, idx) => w.classList.toggle('lit', idx < litCount));
+
+            const footFade = clamp01((mr.top - vh * 0.62) / (vh * 0.34));
+            stageFoot.style.opacity = footFade.toFixed(3);
+            stageFoot.style.transform = `translate3d(0, ${((1 - footFade) * 14).toFixed(1)}px, 0)`;
+            stageFoot.style.pointerEvents = footFade < 0.15 ? 'none' : '';
+
+            const ruleScale = 0.18 + 0.82 * clamp01(mp * 1.25);
+            mRuleTop.style.transform = `scaleX(${ruleScale.toFixed(3)})`;
+            mRuleBot.style.transform = `scaleX(${ruleScale.toFixed(3)})`;
+
+            if (window.innerWidth >= 820) {
+              const labelShift = (0.5 - (mr.top / vh)) * 36;
+              mLabel.style.transform = `translate3d(0, ${Math.max(-24, Math.min(28, labelShift)).toFixed(1)}px, 0)`;
+            }
+          }
+
+          if (bioSec && window.innerWidth >= 820) {
+            const br = bioSec.getBoundingClientRect();
+            const bNorm = ((br.top + br.height * 0.5) / vh) - 0.5;
+            const clamped = Math.max(-0.5, Math.min(0.5, bNorm));
+            bioAvatar.style.transform = `translate3d(0, ${(clamped * -18).toFixed(1)}px, 0)`;
+            bioCopy.style.transform = `translate3d(0, ${(clamped * 12).toFixed(1)}px, 0)`;
+          }
+        } else {
+          document.documentElement.classList.remove('in-stage');
+          group.rotation.y = 0.45 + mx + dragY;
+          group.rotation.x = 0.22 + my + dragX;
+        }
+
+        if (skillItems.length) {
+          const focusY = window.innerHeight * 0.48;
+          let bestIdx = 0, bestDist = Infinity;
+          skillItems.forEach((item, idx) => {
+            const r = item.getBoundingClientRect();
+            const dist = Math.abs((r.top + r.height * 0.5) - focusY);
+            if (dist < bestDist) { bestDist = dist; bestIdx = idx; }
+          });
+          skillItems.forEach((item, idx) => item.classList.toggle('active', parallaxOff || idx === bestIdx));
+          plates.forEach((plate, idx) => {
+            if (!plate) return;
+            const poly = plate.querySelector('polygon');
+            const isAct = idx === bestIdx;
+            const lift = parallaxOff ? 0 : (isAct ? -12 : (idx < bestIdx ? -4 : 6));
+            plate.style.transform = `translate3d(0, ${lift}px, 0)`;
+            poly.setAttribute('stroke', isAct ? '#4d6bff' : 'rgba(255,255,255,0.22)');
+            poly.setAttribute('stroke-width', isAct ? '1.8' : '1.1');
+            poly.setAttribute('fill', isAct ? 'rgba(26,47,251,0.18)' : '#05060a');
+          });
+        }
+
+        renderer.render(scene, camera);
+        requestAnimationFrame(animate);
+      }
+      requestAnimationFrame(animate);
     </script>
   </body>
 </html>
