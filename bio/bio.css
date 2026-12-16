@@ -66,6 +66,29 @@ input[type="range"]:focus-visible {
   display: block;
 }
 
+/* tela de entrada: some quando a página está pronta (load + fontes), teto de ~1,3s no js */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+  animation: loaderKill 0s linear 2.4s forwards;
+}
+.loader.done { opacity: 0; visibility: hidden; }
+.loader-txt {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.35em;
+  color: var(--sub);
+  text-transform: lowercase;
+}
+.loader-txt::after { content: ""; animation: loaderDots 1s steps(1) infinite; }
+@keyframes loaderDots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+@keyframes loaderKill { to { opacity: 0; visibility: hidden; } }
+
 /* vinheta por cima do canvas */
 .bg::before {
   content: "";

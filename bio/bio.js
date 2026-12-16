@@ -14,6 +14,30 @@
   ].join("\n");
   var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // tela de entrada: sai quando load + fontes estão prontos, com 1,3s de teto
+  var loaderEl = document.getElementById("loader");
+  if (loaderEl) {
+    var loaderT0 = performance.now();
+    var loaderGone = false;
+    var lLoaded = document.readyState === "complete";
+    var lFonts = !(document.fonts && document.fonts.ready);
+    function hideLoader() {
+      if (loaderGone) return;
+      loaderGone = true;
+      var waitMs = reduceMotion ? 0 : Math.max(0, 400 - (performance.now() - loaderT0));
+      window.setTimeout(function () {
+        loaderEl.classList.add("done");
+        window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 500);
+      }, waitMs);
+    }
+    function loaderCheck() { if (lLoaded && lFonts) hideLoader(); }
+    if (!lLoaded) window.addEventListener("load", function () { lLoaded = true; loaderCheck(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lFonts = true; loaderCheck(); });
+    window.setTimeout(hideLoader, 1300);
+    loaderCheck();
+  }
+
   if (reduceMotion) {
     console.log("%c" + eggText, "color:#1a2ffb;font-family:monospace;font-size:11px;line-height:1.3");
   } else {

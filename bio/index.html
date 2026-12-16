@@ -31,10 +31,14 @@
     <meta name="twitter:title" content="pdr0 — links" />
     <meta name="twitter:description" content="somewhere in the wired · computing, etc." />
     <meta name="twitter:image" content="https://pedrofoggiato.com/assets/hub/og-links.jpg" />
-    <link rel="stylesheet" href="/bio/bio.css?v=107" />
-    <noscript><style>.enter-sheet { display: none !important; } .under-card { transform: none !important; }</style></noscript>
+    <link rel="stylesheet" href="/bio/bio.css?v=108" />
+    <noscript><style>.enter-sheet { display: none !important; } .under-card { transform: none !important; } .loader { display: none !important; }</style></noscript>
   </head>
   <body>
+    <div class="loader" id="loader" role="status" aria-label="Carregando">
+      <span class="loader-txt" aria-hidden="true">carregando</span>
+    </div>
+
     <div class="bg" aria-hidden="true">
       <canvas class="flux-bg" id="fluxBg" aria-hidden="true"></canvas>
     </div>
@@ -194,6 +198,6 @@
 
     <p class="copyright scramble-text">© <span id="copyYear">2026</span> pedrofoggiato</p>
 
-    <script src="/bio/bio.js?v=58" defer></script>
+    <script src="/bio/bio.js?v=59" defer></script>
   </body>
 </html>
