@@ -20,7 +20,7 @@
   if (loaderEl) {
     var loaderT0 = performance.now();
     var loaderGone = false;
-    var lLoaded = document.readyState === "complete";
+    var lReady = document.readyState !== "loading";
     var lFonts = !(document.fonts && document.fonts.ready);
     function hideLoader() {
       if (loaderGone) return;
@@ -31,8 +31,8 @@
         window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 500);
       }, waitMs);
     }
-    function loaderCheck() { if (lLoaded && lFonts) hideLoader(); }
-    if (!lLoaded) window.addEventListener("load", function () { lLoaded = true; loaderCheck(); });
+    function loaderCheck() { if (lReady && lFonts) hideLoader(); }
+    if (!lReady) document.addEventListener("DOMContentLoaded", function () { lReady = true; loaderCheck(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lFonts = true; loaderCheck(); });
     window.setTimeout(hideLoader, 1300);
     loaderCheck();
@@ -137,31 +137,40 @@
     if (!audio || audio.paused) return;
     startFade(0, 750, function () { audio.pause(); });
   }
+  var playPending = false;
   var wantPlay = false;
   if (audio) {
     // browser sem opus: larga o source errado antes de baixar qualquer coisa
     var opusSrc = audio.querySelector('source[type^="audio/ogg"]');
     if (opusSrc && audio.canPlayType('audio/ogg; codecs="opus"') === "") opusSrc.remove();
-    // primeiro toque já começa o download; o arraste não espera do zero
+    // download começa no primeiro toque ou, no máximo, em idle após o load
     var audioWarm = false;
-    document.addEventListener("pointerdown", function () {
+    function warmAudio() {
       if (audioWarm) return;
       audioWarm = true;
       try { audio.load(); } catch (e) {}
-    });
+    }
+    document.addEventListener("pointerdown", warmAudio);
+    window.addEventListener("load", function () { window.setTimeout(warmAudio, 800); });
   }
 
   function tryPlay() {
-    if (!audio || !audio.paused) return;
+    if (!audio || !audio.paused || playPending) return;
     wantPlay = true;
     errorBox.hidden = true;
     setLoading(true);
+    playPending = true;
     var pr = audio.play();
     if (pr && typeof pr.catch === "function") {
       pr.catch(function (err) {
+        playPending = false;
         setLoading(false);
-        // AbortError = pausou enquanto carregava; o canplay retenta se ainda estiver aberto
-        if (!err || err.name !== "AbortError") errorBox.hidden = false;
+        if (err && err.name === "NotAllowedError" && opened) {
+          // navegador exigiu gesto pro retry: convida o toque no play (já está bufferizado)
+          if (playerEl) playerEl.classList.add("tap-hint");
+        } else if (!err || err.name !== "AbortError") {
+          errorBox.hidden = false;
+        }
       });
     }
   }
@@ -169,15 +178,22 @@
   if (audio && playBtn) {
     playBtn.addEventListener("click", function () {
       if (audio.paused) {
+        if (playPending) return;
         wantPlay = true;
         errorBox.hidden = true;
         setLoading(true);
+        playPending = true;
         var p = audio.play();
         if (p && typeof p.catch === "function") {
           p.catch(function (err) {
+            playPending = false;
             setLoading(false);
             setPlaying(false);
-            if (!err || err.name !== "AbortError") errorBox.hidden = false;
+            if (err && err.name === "NotAllowedError" && opened) {
+              if (playerEl) playerEl.classList.add("tap-hint");
+            } else if (!err || err.name !== "AbortError") {
+              errorBox.hidden = false;
+            }
           });
         }
       } else {
@@ -185,8 +201,14 @@
       }
     });
 
-    audio.addEventListener("playing", function () { setLoading(false); });
+    audio.addEventListener("playing", function () {
+      playPending = false;
+      setLoading(false);
+      if (playerEl) playerEl.classList.remove("tap-hint");
+    });
     audio.addEventListener("play", function () {
+      // ligou depois de fechar? desliga na hora, mas o download continua vivo
+      if (!opened) { audio.pause(); return; }
       setPlaying(true);
 
       audio.volume = 0;
@@ -198,7 +220,7 @@
     window.addEventListener("storage", function (e) {
       if (e.key === "pf_audio_playing" && !audio.paused) audio.pause();
     });
-    audio.addEventListener("pause", function () { setLoading(false); setPlaying(false); });
+    audio.addEventListener("pause", function () { playPending = false; setLoading(false); setPlaying(false); });
     audio.addEventListener("loadedmetadata", function () {
       seek.max = audio.duration || 35;
       tDuration.textContent = fmt(audio.duration);
@@ -210,6 +232,7 @@
     });
     audio.addEventListener("timeupdate", paintProgress);
     audio.addEventListener("error", function () {
+      playPending = false;
       setLoading(false);
       setPlaying(false);
       errorBox.hidden = false;
@@ -495,7 +518,8 @@
       fadeOutThenPause();
       wantPlay = false;
       setLoading(false);
-      if (audio.paused) { try { audio.pause(); } catch (e) {} }
+      if (playerEl) playerEl.classList.remove("tap-hint");
+      // não pausa quem ainda está baixando: fechar não pode abortar o download
       sheet.style.maxHeight = sheet.scrollHeight + "px";
       sheet.classList.remove("prompt-hide");
       window.setTimeout(function () { sheet.style.maxHeight = ""; }, 620);

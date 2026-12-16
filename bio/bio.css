@@ -364,6 +364,13 @@ h1 {
 }
 
 .player.is-loading .cover-btn svg { opacity: 0.3; }
+
+/* navegador pediu um toque pra tocar: pulsa o botão do play */
+.player.tap-hint .cover-btn { animation: hintPulse 1.2s ease-in-out infinite; }
+@keyframes hintPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(109, 135, 255, 0.45); }
+  50% { transform: scale(1.07); box-shadow: 0 0 0 8px rgba(109, 135, 255, 0); }
+}
 .cover-btn svg[hidden] { display: none !important; }
 
 .cover-btn:hover { transform: scale(1.04); }
@@ -924,8 +931,14 @@ body.playing .volume-control {
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
 
-  /* o card da frente precisa do backdrop pra esconder o de trás; nos botões a cópia borrada basta */
-  .card { -webkit-backdrop-filter: blur(18px) saturate(80%); backdrop-filter: blur(18px) saturate(80%); }
+  /* card da frente: blur menor + fundo mais opaco escondendo o de trás com metade do custo */
+  .card {
+    -webkit-backdrop-filter: blur(12px) saturate(80%);
+    backdrop-filter: blur(12px) saturate(80%);
+    background:
+      linear-gradient(165deg, rgba(12, 18, 36, 0.52), rgba(5, 8, 20, 0.68)),
+      rgba(6, 10, 24, 0.42);
+  }
   .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card-flux-copy { filter: blur(12px) saturate(85%) brightness(0.8); }
   .btn-flux-copy { filter: blur(10px) saturate(85%) brightness(0.85); }
