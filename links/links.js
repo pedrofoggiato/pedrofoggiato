@@ -12,12 +12,25 @@
     "      '.       .'",
     "        '-...-'"
   ].join("\n");
-  console.log(
-    "%c" + eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr",
-    "color:#1a2ffb;font-family:monospace;font-size:11px;line-height:1.3"
-  );
-
+  var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduceMotion) {
+    console.log("%c" + eggText, "color:#1a2ffb;font-family:monospace;font-size:11px;line-height:1.3");
+  } else {
+    /* rainbow animado: redesenha com o hue girando por ~3,6s e para no gradiente final */
+    var eggHue = 0;
+    var eggTicks = 0;
+    var eggTimer = window.setInterval(function () {
+      eggHue = (eggHue + 18) % 360;
+      eggTicks++;
+      console.clear();
+      console.log(
+        "%c" + eggText,
+        "color:transparent;background:linear-gradient(90deg,hsl(" + eggHue + ",100%,72%),hsl(" + ((eggHue + 70) % 360) + ",100%,72%),hsl(" + ((eggHue + 140) % 360) + ",100%,72%));-webkit-background-clip:text;background-clip:text;font-family:monospace;font-size:11px;line-height:1.3"
+      );
+      if (eggTicks >= 40) window.clearInterval(eggTimer);
+    }, 90);
+  }
 
   var copyYear = document.getElementById("copyYear");
   if (copyYear) copyYear.textContent = String(new Date().getFullYear());
