@@ -1423,17 +1423,23 @@
      Android: DeviceOrientationEvent direto, sem permissão. iPhone/iOS:
      decisão do Pedro — nem pede permissão nem ativa, pra não aparecer o
      aviso nativo; a página funciona igual, só sem inclinar.
+     Brave Android bloqueia sensores por padrão (evento com valores nulos):
+     aí entra fallback de parallax pelo dedo/mouse deslizando.
      Primeira leitura vira o neutro, lerp amacia, amplitude contida,
      pausa durante o arrasto e desliga com prefers-reduced-motion. */
   (function initGyro() {
     if (reduceMotion) return;
-    if (!window.DeviceOrientationEvent) return;
     if (!window.matchMedia("(pointer: coarse)").matches) return;
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    // iOS pede permissão nativa: fora, nem sensor nem fallback.
+    if (isIOS) return;
     var gyroCard = document.getElementById("card");
     var gyroBg = document.querySelector(".bg");
     if (!gyroCard) return;
     var baseBeta = null, baseGamma = null;
     var tgtX = 0, tgtY = 0, curX = 0, curY = 0, gyroRaf = null, attached = false;
+    var sensorAlive = false, fallbackOn = false, fallbackTimer = null;
     function clamp(v, m) { return v < -m ? -m : (v > m ? m : v); }
     function paintGyro() {
       gyroRaf = null;
@@ -1451,8 +1457,39 @@
       if (curX !== tgtX || curY !== tgtY) gyroRaf = requestAnimationFrame(paintGyro);
     }
     function queueGyro() { if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
+    /* Fallback (Brave Android bloqueia sensores de movimento por padrão e
+       entrega deviceorientation com beta/gamma nulos, sem aviso): se o
+       sensor não responder, o dedo/mouse deslizando inclina o card de
+       leve. Pausa durante o arrasto de abrir/fechar e volta ao neutro
+       ao soltar. Se um dia o sensor acordar, ele assume e o fallback sai. */
+    function onPointerParallax(e) {
+      if (sensorAlive) return;
+      if (startY !== null || cStartY !== null) return;
+      var nx = (e.clientX / window.innerWidth - 0.5) * 2;
+      var ny = (e.clientY / window.innerHeight - 0.5) * 2;
+      tgtY = clamp(nx, 1) * 3.2;
+      tgtX = -clamp(ny, 1) * 2.6;
+      queueGyro();
+    }
+    function resetParallax() {
+      if (sensorAlive) return;
+      tgtX = 0; tgtY = 0;
+      queueGyro();
+    }
+    function enableFallback() {
+      if (fallbackOn || sensorAlive) return;
+      fallbackOn = true;
+      document.body.classList.add("gyro-on");
+      window.addEventListener("pointermove", onPointerParallax, { passive: true });
+      window.addEventListener("pointerup", resetParallax, { passive: true });
+      window.addEventListener("pointercancel", resetParallax, { passive: true });
+    }
     function onOrient(e) {
-      if (e.beta === null || e.gamma === null) return;
+      if (e.beta === null || e.gamma === null) { enableFallback(); return; }
+      if (!sensorAlive) {
+        sensorAlive = true;
+        if (fallbackTimer) { window.clearTimeout(fallbackTimer); fallbackTimer = null; }
+      }
       if (startY !== null || cStartY !== null) return; // arrasto manda no gesto
       if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; return; }
       var dBeta = e.beta - baseBeta;
@@ -1475,12 +1512,12 @@
       window.addEventListener("deviceorientation", onOrient, { passive: true });
       window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; });
     }
-    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
-      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    // iOS pede permissão nativa: fora. Só ativa onde não pede (Android etc.)
-    if (!isIOS && typeof DeviceOrientationEvent.requestPermission !== "function") {
-      attachGyro();
-    }
+    /* Android não pede permissão: liga direto mesmo se o navegador expuser
+       requestPermission (não chama — quem pede é só o iOS, que já saiu
+       acima; a detecção de iOS não classifica Android como iOS). */
+    if (window.DeviceOrientationEvent) attachGyro();
+    // sensor mudo (Brave com sensores bloqueados) -> fallback por toque
+    fallbackTimer = window.setTimeout(enableFallback, 1500);
   })();
 
   var card = document.getElementById("card");
