@@ -17,7 +17,15 @@
   if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
   var bioVer = "";
   try { bioVer = window.getComputedStyle(document.documentElement).getPropertyValue("--bio-v").replace(/\s+/g, ""); } catch (e) {}
-  var failOpen = !!window.__bioFailsafeFired || bioVer !== "13";
+  // versão esperada vem do próprio <script src="...?v=N">: nunca hardcoded,
+  // senão um bump de cache-bust liga o fail-open e a página abre já aberta
+  var bioVerExpected = "";
+  try {
+    var cs = document.currentScript;
+    var mVer = cs && cs.src ? cs.src.match(/[?&]v=(\d+)/) : null;
+    if (mVer) bioVerExpected = mVer[1];
+  } catch (e) {}
+  var failOpen = !!window.__bioFailsafeFired || (bioVerExpected !== "" && bioVer !== bioVerExpected);
   if (failOpen) document.documentElement.classList.add("js-failsafe");
   var gyroSensorAlive = false;
   function mqChange(mq, fn) { if (!mq) return; if (mq.addEventListener) mq.addEventListener("change", fn); else if (mq.addListener) mq.addListener(fn); }
@@ -774,6 +782,8 @@
   function placeLainStage() {
     if (!lainStage || !lainHome) return;
     lainStage.style.removeProperty("--lain-x");
+    // girar pro landscape aberto não pode herdar o deslocamento do portrait
+    if (landscapeMQ.matches) lainShiftPx = 0;
     if (landscapeMQ.matches || window.matchMedia("(max-width: 640px)").matches) {
       // landscape e portrait mobile: filha do body, fixa na borda da
       // tela, fora da stack que se move ao abrir/fechar
@@ -905,7 +915,8 @@
       p = Math.max(0, Math.min(1, p));
       lainProg = p;
       underCard.style.setProperty("--under-reveal", p.toFixed(3));
-      stackEl.style.setProperty("--fresta-opacity", String(Math.max(0, Math.min(1, (0.18 - p) * 5.555))));
+      // setinha some antes da borda do painel alcançar ela (p≈0.06)
+      stackEl.style.setProperty("--fresta-opacity", String(Math.max(0, Math.min(1, (0.06 - p) * 16.667))));
       stackEl.style.setProperty("--tease-x", (hintPx || 0).toFixed(1) + "px");
       stackEl.style.setProperty("--hint-opacity", String(Math.max(0, Math.min(1, 1 - p * 1.6))));
       stackEl.style.setProperty("--handle-x", (closedShiftPx * (1 - p)).toFixed(1) + "px");
@@ -1209,15 +1220,18 @@
       setLainShift(dragDy * 0.35);
     }
     window.addEventListener("pointermove", function (e) {
-      if (dragCand && dragCand.mode === "open" && e.pointerId === dragCand.pid && !opened) {
+      if (dragCand && dragCand.mode === "open" && !dragCand.promoted && e.pointerId === dragCand.pid && !opened) {
         var cdx = e.clientX - dragCand.x, cdy = e.clientY - dragCand.y;
         if (cdx > DRAG_SLOP && cdx > Math.abs(cdy)) {
+          // promove uma vez só, com a origem no toque inicial:
+          // sem isso cada move resetava startX e o painel não seguia o dedo
+          dragCand.promoted = true;
           measureLandscape();
           grabBase = teaseOffset;
           stopTease();
           document.body.classList.add("dragging");
           teaseOffset = 0;
-          startY = e.clientY; startX = e.clientX;
+          startY = dragCand.y; startX = dragCand.x;
           openPid = e.pointerId;
           dragDy = 0; dragDx = 0;
           dragLeak0 = leakBase();
@@ -1431,11 +1445,12 @@
         setLainShift(currentTuck * 0.35 + cDy * 0.35);
       }
       window.addEventListener("pointermove", function (e) {
-        if (dragCand && dragCand.mode === "close" && e.pointerId === dragCand.pid && opened) {
+        if (dragCand && dragCand.mode === "close" && !dragCand.promoted && e.pointerId === dragCand.pid && opened) {
           var cdx = e.clientX - dragCand.x, cdy = e.clientY - dragCand.y;
           if (cdx < -DRAG_SLOP && -cdx > Math.abs(cdy)) {
+            dragCand.promoted = true;
             measureLandscape();
-            cStartY = e.clientY; cStartX = e.clientX;
+            cStartY = dragCand.y; cStartX = dragCand.x;
             cDx = 0; cDy = 0;
             closePid = e.pointerId;
             cPressDownMoved = false;
