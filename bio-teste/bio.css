@@ -1,4 +1,5 @@
 :root {
+  --bio-v: 12;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -182,7 +183,7 @@ input[type="range"]:focus-visible {
 
 
 /* sem backdrop-filter o card vai opaco (igual produção) */
-@supports not (backdrop-filter: blur(1px)) {
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card { background: rgba(5, 7, 14, 0.9); }
 }
 
@@ -1294,7 +1295,7 @@ body.peek-lain .lain-out {
   .stage { padding-top: 12px; padding-bottom: 14px; }
   .card { padding-top: clamp(18px, 4svh, 30px); padding-bottom: 18px; }
   .avatar-wrap { width: 92px; height: 92px; margin-bottom: 10px; }
-  h1 { font-size: clamp(26px, 6vw, 33px); }
+  .profile h1 { font-size: clamp(26px, 6vw, 33px); }
   .handles { margin-top: 5px; }
   .status { margin-top: 6px; }
   .bio { margin-top: 9px; font-size: 14px; line-height: 1.45; }
@@ -1312,7 +1313,7 @@ body.peek-lain .lain-out {
 @media (max-height: 640px) {
   .card { padding-top: 16px; padding-bottom: 14px; border-radius: 24px; }
   .avatar-wrap { width: 72px; height: 72px; margin-bottom: 8px; }
-  h1 { font-size: clamp(23px, 5.5vw, 29px); }
+  .profile h1 { font-size: clamp(23px, 5.5vw, 29px); }
   .handles, .status { font-size: 11px; }
   .bio { margin-top: 7px; font-size: 13px; line-height: 1.4; }
   .socials { margin: 10px 0 0; gap: 7px; }
@@ -1336,11 +1337,11 @@ body.peek-lain .lain-out {
   .stage { padding: 8px 14px; }
   .card { padding: 12px var(--card-pad-x) 10px; border-radius: 20px; }
   .avatar-wrap { width: 52px; height: 52px; margin-bottom: 5px; }
-  h1 { font-size: 21px; }
+  .profile h1 { font-size: 21px; }
   .handles { margin-top: 2px; font-size: 10.5px; }
   .status { margin-top: 3px; font-size: 10.5px; }
   .bio { margin-top: 4px; font-size: 12px; line-height: 1.35; }
-  .socials { flex-direction: row; flex-wrap: nowrap; margin: 8px 0 0; gap: 6px; }
+  .socials { flex-wrap: nowrap; margin: 8px 0 0; gap: 6px; }
   .icon-btn { width: 32px; height: 32px; }
   .icon-btn svg { width: 15px; height: 15px; }
   .player { margin-top: 8px; padding: 7px 10px; }
@@ -1401,7 +1402,7 @@ body.gyro-on .bg { will-change: transform; }
    arraste pro lado. Portrait continua arraste pra baixo, intacto.
    O JS posiciona o segundo painel com translateX (fechado = atrás do
    esquerdo + fresta de 30px; aberto = 0); aqui só o layout dos painéis. */
-@media (orientation: landscape) and (max-height: 500px) {
+@media (orientation: landscape) and (max-height: 500px) and ((pointer: coarse) or (hover: none)) {
   /* respiro embaixo pro hint caber dentro da stage (overflow hidden):
      sem isso o "arraste pro lado" nascia cortado/fora da tela */
   .stage { padding: 8px 18px 52px; }
@@ -1476,8 +1477,8 @@ body.gyro-on .bg { will-change: transform; }
     background:
       linear-gradient(165deg, rgba(12, 18, 36, 0.3), rgba(5, 8, 20, 0.46)),
       rgba(6, 10, 24, 0.22);
-    -webkit-backdrop-filter: blur(12px) saturate(80%);
-    backdrop-filter: blur(12px) saturate(80%);
+    -webkit-backdrop-filter: blur(22px) saturate(80%);
+    backdrop-filter: blur(22px) saturate(80%);
     box-shadow:
       inset 0 1px 0 rgba(255, 255, 255, 0.12),
       0 24px 70px rgba(0, 0, 0, 0.5);
@@ -1584,7 +1585,7 @@ body.gyro-on .bg { will-change: transform; }
 
 /* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
    aperta mais um degrau em vez de cortar */
-@media (orientation: landscape) and (max-height: 400px) {
+@media (orientation: landscape) and (max-height: 400px) and ((pointer: coarse) or (hover: none)) {
   .stack { height: min(300px, calc(100svh - 72px)); }
   .card { padding: 12px 18px; gap: 10px; }
   .profile { grid-template-columns: 48px 1fr; column-gap: 12px; }
@@ -1599,4 +1600,102 @@ body.gyro-on .bg { will-change: transform; }
   .cover-btn { width: 36px; height: 36px; }
   .link-btn { min-height: 36px; font-size: 13px; }
   .sheet-cta { min-height: 32px; }
+}
+
+/* ===== consolidação v12 ===== */
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.card,.under-card{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.card img,.under-card img{-webkit-user-drag:none;user-drag:none}
+body.dragging{cursor:grabbing}
+body.dragging *{cursor:grabbing!important}
+a,button,input{-webkit-tap-highlight-color:transparent}
+/* prompt-hide sem exigir .under-card (landscape: sheet é filha da stack) */
+.enter-sheet{transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
+.enter-sheet.prompt-hide{max-height:0!important;margin-top:0!important;padding-top:0!important;padding-bottom:0!important;opacity:0!important;pointer-events:none;visibility:hidden;transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear .55s}
+.stack>.enter-sheet{touch-action:none;user-select:none;-webkit-user-select:none}
+.hint-down,.hint-side{padding-left:.32em}
+/* featured base restaurada: hover só borda */
+.link-btn.featured{border:1px solid rgba(140,175,255,.38);background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24)}
+.link-btn.featured:hover{transform:none;background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24);border-color:rgba(140,175,255,.65)}
+.player .cover-btn{transition:filter .35s ease,opacity .35s ease,transform .25s var(--ease)}
+/* copyright contraste */
+.copyright{color:rgba(235,240,255,.9)}
+@keyframes copyBreathe{from{opacity:.75}to{opacity:1}}
+/* alvos de toque */
+.icon-btn{position:relative}
+.icon-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+.retry-btn{position:relative}
+.retry-btn::after{content:"";position:absolute;inset:-12px -6px}
+input[type="range"]{height:44px;margin-block:-11px}
+/* hover só onde há hover+pointer fino: neutraliza fora disso */
+@media not ((any-hover:hover) and (any-pointer:fine)){
+  .icon-btn:hover,.link-btn:hover,.cover-btn:hover{transform:none}
+  .link-btn:hover .arrow{transform:none}
+  .profile:hover .avatar-ring::after{transform:translateX(-110%)}
+  .sheet-cta:hover{color:#f4f7ff}
+  .copyright:hover{transform:none;letter-spacing:.14em}
+  .close-handle:hover .close-dash{transform:none}
+}
+/* fail-open pode rolar */
+.js-failsafe,.js-failsafe body{overflow:auto!important}
+.js-failsafe .stage{height:auto!important;min-height:100svh;overflow:visible!important}
+.js-failsafe .stack{transform:none!important;max-height:none}
+.js-failsafe .close-handle{display:none!important}
+body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-copy{display:none!important}
+/* portrait: compactação intermediária + reserva pra barrinha */
+@media (orientation:portrait) and (max-height:670px) and (min-height:641px){
+  .stage{padding-bottom:34px}
+  .card{padding-top:14px;padding-bottom:12px}
+  .avatar-wrap{width:64px;height:64px}
+  .profile h1{font-size:26px}.profile .status{margin-top:5px}.profile .bio{margin-top:6px;font-size:13px;line-height:1.4}
+  .socials{gap:7px}.icon-btn{width:36px;height:36px}
+  .link-btn{min-height:44px}.sheet-cta{min-height:44px}
+}
+@media (orientation:portrait) and (max-height:575px) and (min-height:481px){
+  .stage{padding-bottom:34px}
+  .card{padding-top:12px;padding-bottom:10px}
+  .avatar-wrap{width:56px;height:56px}
+  .profile h1{font-size:23px}.profile .status{margin-top:4px;font-size:11px}.profile .bio{margin-top:5px;font-size:12.5px;line-height:1.38}
+  .socials{gap:6px}.icon-btn{width:34px;height:34px}.icon-btn svg{width:16px;height:16px}
+  .player{padding:8px 11px}.cover-btn{width:40px;height:40px}
+  .link-btn{min-height:42px;font-size:14px}.sheet-cta{min-height:42px}
+  .under-card{padding-top:40px;padding-bottom:12px}
+}
+@media (orientation:portrait){.stage{padding-bottom:max(34px,clamp(14px,3svh,40px))}}
+@media (max-width:360px){
+  .profile .handles{font-size:10.5px;letter-spacing:.04em}
+  .avatar-wrap{width:64px;height:64px}
+  .profile{grid-template-columns:64px 1fr;column-gap:11px}
+  .profile h1{font-size:26px}
+}
+@media (max-height:640px){.devsecops-note{top:8px;left:14px}}
+@media (max-width:340px){.sheet-cta{font-size:11.5px;letter-spacing:.24em;padding:10px 14px}}
+/* landscape: socials fluidas, sheet-cta 44, tier baixo */
+@media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
+  .socials{grid-template-columns:repeat(6,minmax(0,1fr));max-width:100%}
+  .icon-btn{width:100%;max-width:36px;aspect-ratio:1;height:auto;min-height:32px}
+  .sheet-cta{min-height:44px}
+}
+@media (orientation:landscape) and (max-height:340px) and ((pointer:coarse) or (hover:none)){
+  .link-btn{min-height:34px;padding:4px 12px;font-size:13px}
+  .player{padding:6px 11px}.cover-btn{width:34px;height:34px}
+  .links{gap:6px;margin-top:7px}.profile .bio{font-size:11.5px}
+  .sheet-cta{min-height:44px}
+}
+/* fallback sem backdrop / reduced-transparency pro under-card (fim do arquivo) */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  .under-card{background:rgba(5,7,14,.92)}
+}
+@media (prefers-reduced-transparency:reduce){
+  .under-card{background:rgba(5,7,14,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@media (forced-colors:active){
+  .card,.under-card,.link-btn,.icon-btn,.player{border:1px solid CanvasText;background:Canvas;color:CanvasText;forced-color-adjust:none}
+  .link-btn,.icon-btn{color:LinkText}
+  .close-dash{background:CanvasText}
+  .sheet-cta,.copyright{color:CanvasText}
+}
+/* loaderKill excepcionado do reduced-motion */
+@media (prefers-reduced-motion:reduce){
+  .loader{animation:loaderKill 0s linear 3.4s forwards!important}
 }

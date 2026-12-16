@@ -15,16 +15,22 @@
   var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
-  window.__bioReady = true;
+  var bioVer = "";
+  try { bioVer = window.getComputedStyle(document.documentElement).getPropertyValue("--bio-v").replace(/\s+/g, ""); } catch (e) {}
+  var failOpen = !!window.__bioFailsafeFired || bioVer !== "12";
+  if (failOpen) document.documentElement.classList.add("js-failsafe");
+  var gyroSensorAlive = false;
+  function mqChange(mq, fn) { if (!mq) return; if (mq.addEventListener) mq.addEventListener("change", fn); else if (mq.addListener) mq.addListener(fn); }
+  function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
   // estado compartilhado declarado num lugar só, antes de quem lê
-  var opened = false;
+  var opened = failOpen;
   var startY = null;
   var cStartY = null;
   var playPending = false;
   // modo de avaliação visual (só bio-teste): ?buffering=1 força o estado
   // loading do player de forma estável, sem baixar nem tocar áudio.
   // Persiste até recarregar sem o parâmetro; arrastar continua normal.
-  var forceBuffering = /[?&]buffering=1(?:&|$)/.test(location.search);
+  var forceBuffering = /\/bio-teste\//.test(location.pathname) && /[?&]buffering=1(?:&|#|$)/.test(location.search + location.hash);
   var typoWords = ["NO RACE", "NO NATION", "WEIRD", "NAVI", "PROTOCOL 7"];
   var typoIdx = 0;
   var typoRevealed = false;
@@ -38,6 +44,7 @@
   var lFonts = !(document.fonts && document.fonts.ready);
   var lFlux = false;
   var lAvatar = false;
+  var lLain = false;
   var lAudio = false;
   var opusDropped = false;
   var audioWarm = false;
@@ -46,8 +53,10 @@
     if (forceBuffering) return; // avaliação visual: nem baixa o áudio
     var a = document.getElementById("track");
     if (!a) return;
-    if (a.readyState > 0 && a.networkState !== 3) { audioWarm = true; return; }
+    if (a.networkState === 3) audioWarm = false;
+    else if (a.readyState > 0) { audioWarm = true; return; }
     if (audioWarm && !force) return;
+    try { if (a.preload === "none") a.preload = "metadata"; } catch (e) {}
     if (playPending) return;
     if (!a.paused) return;
     // networkState 3 = download morto: retenta em vez de travar pra sempre
@@ -64,11 +73,11 @@
       // arrasto em andamento termina antes de revelar
       if (startY !== null || cStartY !== null) { window.setTimeout(applyDone, 100); return; }
       loaderEl.classList.add("done");
-      window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 650);
+      window.setTimeout(function () { removeEl(loaderEl); }, 650);
     }
     window.setTimeout(applyDone, waitMs);
   }
-  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar) hideLoader(); }
+  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar && lLain) hideLoader(); }
   function loaderFluxDone() {
     if (lFlux) return;
     lFlux = true;
@@ -92,6 +101,10 @@
     } else {
       setAvatar();
     }
+    function setLain() { if (lLain) return; lLain = true; loaderCheck(); }
+    var lainImgL = document.querySelector(".lain-1");
+    if (lainImgL && lainImgL.decode) { try { lainImgL.decode().then(setLain, setLain); } catch (e) { setLain(); } window.setTimeout(setLain, 1200); }
+    else setLain();
     if (!document.getElementById("fluxBg")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
     // áudio fora do gate: loader é só visual, download acontece em idle/gesto
@@ -100,7 +113,7 @@
       // gate de codec ANTES de qualquer download: sem suporte a ogg/opus, nem busca
       var preOpus = a0.querySelector('source[src$=".opus"]');
       if (preOpus && a0.canPlayType('audio/ogg; codecs="opus"') === "") {
-        preOpus.remove();
+        removeEl(preOpus);
         opusDropped = true;
       }
     }
@@ -177,11 +190,12 @@
     if (iconPlay) iconPlay.hidden = playing || loading;
     if (iconPause) iconPause.hidden = !playing;
     if (playBtn) {
-      playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
+      playBtn.removeAttribute("aria-pressed");
       playBtn.setAttribute("aria-label", playing
         ? "Pausar trecho de is it really you"
-        : loading ? "Carregando o trecho" : "Tocar trecho de is it really you");
+        : loading ? "Cancelar carregamento do trecho" : "Tocar trecho de is it really you");
     }
+    if (forceBuffering) { if (seek) seek.disabled = true; var vr0 = document.getElementById("volRange"); if (vr0) vr0.disabled = true; }
     if (bufferNoteTimer) { window.clearTimeout(bufferNoteTimer); bufferNoteTimer = null; }
     if (bufferNote) {
       bufferNote.hidden = true;
@@ -205,7 +219,7 @@
   }
   function setLoading(on) {
     if (on) setPlayerState("loading", "setLoading");
-    else if (playerState === "loading") setPlayerState(audio && !audio.paused ? "playing" : "ready", "setLoading off");
+    else if (playerState === "loading") setPlayerState("ready", "setLoading off");
   }
   function setPlaying(playing) {
     // compat: só o evento playing pode ligar; desligar vira paused
@@ -217,12 +231,17 @@
     setPlayerState("loading", "forced-buffering");
   }
 
+  var scrubbing = false;
+  var pendingSeek = null;
   function paintProgress() {
-    var dur = audio.duration || 0;
-    var pct = dur > 0 ? (audio.currentTime / dur) * 100 : 0;
+    if (!audio || !seek || !tCurrent) return;
+    var dur = (audio.duration && isFinite(audio.duration)) ? audio.duration : 37.3;
+    var cur = scrubbing ? Number(seek.value) : audio.currentTime;
+    var pct = dur > 0 ? (cur / dur) * 100 : 0;
     seek.style.setProperty("--fill", pct + "%");
-    if (document.activeElement !== seek) seek.value = audio.currentTime;
-    tCurrent.textContent = fmt(audio.currentTime);
+    if (!scrubbing && document.activeElement !== seek) seek.value = audio.currentTime;
+    tCurrent.textContent = fmt(cur);
+    seek.setAttribute("aria-valuetext", fmt(cur) + " de " + fmt(dur));
   }
 
   var volRange = document.getElementById("volRange");
@@ -310,7 +329,8 @@
     wantPlay = false;
     intentionalPause = true;
     if (playerEl) playerEl.classList.remove("tap-hint");
-    if (!audio || audio.paused) { invalidatePlay(); return; }
+    if (!audio || audio.paused) { invalidatePlay(); setPlayerState("paused", "fade-out"); return; }
+    setPlayerState("paused", "fade-out");
     startFade(0, 750, function () { audio.pause(); }, true);
   }
   var wantPlay = false;
@@ -340,7 +360,7 @@
     dbg("fallback opus->aac/mp3 (" + reason + ") cur=" + cur.split("/").pop());
     invalidatePlay();
     cancelFade(false);
-    if (srcEl) srcEl.remove();
+    if (srcEl) removeEl(srcEl);
     if (opusSrcEl === srcEl) opusSrcEl = null;
     // só recarrega se o recurso corrente ainda é o opus; se o UA já avançou, não briga com ele
     if (cur.indexOf(".opus") > -1) {
@@ -375,8 +395,8 @@
   function handlePlayError(gen, err, fromButton) {
     if (gen !== playGen) return;
     playPending = false;
-    if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
-    if (!audio.paused) { audioUnlocked = true; return; }
+    clearWatchdog();
+    if (!audio || !audio.paused) { audioUnlocked = true; return; }
     var name = err && err.name ? err.name : "unknown";
     dbg("play rejected " + name + " rs=" + audio.readyState);
     if (name === "NotAllowedError") {
@@ -387,10 +407,47 @@
       setPlayerState(wantPlay && opened ? "loading" : "paused", "abort");
     } else {
       setPlayerState("error", name);
-      if (opened) errorBox.hidden = false;
+      if (opened && errorBox) errorBox.hidden = false;
     }
   }
 
+  var watchdogTimer = null;
+  var lastProgressAt = 0;
+  var lastProgressTime = -1;
+  function clearWatchdog() { if (watchdogTimer) { window.clearTimeout(watchdogTimer); watchdogTimer = null; } if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; } }
+  function armWatchdog(gen) {
+    clearWatchdog();
+    lastProgressAt = performance.now();
+    if (audio) lastProgressTime = audio.currentTime;
+    watchdogTimer = window.setTimeout(function () {
+      watchdogTimer = null;
+      if (gen !== undefined && gen !== playGen) return;
+      if (opened && wantPlay && playerState === "loading" && audio && audio.readyState < 3) {
+        playPending = false;
+        setPlayerState("error", "watchdog-progresso");
+        if (errorBox) { errorBox.hidden = false; if (window.__bioPlaceHandle) window.__bioPlaceHandle(); }
+      }
+    }, 8000);
+    playTimeout = watchdogTimer;
+  }
+  function noteProgress() {
+    if (!audio) return;
+    if (audio.currentTime !== lastProgressTime) {
+      lastProgressTime = audio.currentTime;
+      lastProgressAt = performance.now();
+      if (playerState === "loading" && audio.readyState >= 3 && wantPlay && opened) setPlayerState("playing", "progresso");
+      clearWatchdog();
+    }
+  }
+  function recoverAndPlay(fromButton, isGesture) {
+    if (forceBuffering) { setPlayerState("loading", "forced-buffering"); return; }
+    if (!audio) return;
+    if (audio.error || audio.networkState === 3 || playerState === "error") {
+      audioWarm = false;
+      try { if (audio.preload === "none") audio.preload = "metadata"; audio.load(); } catch (e) {}
+    }
+    attemptPlay(fromButton, isGesture);
+  }
   function attemptPlay(fromButton, isGesture) {
     if (forceBuffering) { setPlayerState("loading", "forced-buffering"); return; }
     if (!audio) return;
@@ -415,31 +472,14 @@
       dbg("play blocked: no gesture");
       return;
     }
-    errorBox.hidden = true;
+    if (errorBox) errorBox.hidden = true;
     if (playerEl) playerEl.classList.remove("tap-hint");
     intentionalPause = false;
     if (userVolume > 0) audio.volume = userVolume;
     setPlayerState("loading", "attempt");
     playPending = true;
     var gen = ++playGen;
-    if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
-    playTimeout = window.setTimeout(function () {
-      if (gen !== playGen) return;
-      playTimeout = null;
-      dbg("play watchdog 8s rs=" + audio.readyState + " state=" + playerState);
-      // timeout nunca apaga o sintoma: ou retenta uma vez, ou vira erro com retry
-      if (opened && wantPlay && audio.paused) {
-        playPending = false;
-        ensureLoaded(true);
-        attemptPlay(false, false);
-        window.setTimeout(function () {
-          if (opened && wantPlay && audio.paused && playerState === "loading") {
-            setPlayerState("error", "watchdog");
-            errorBox.hidden = false;
-          }
-        }, 6000);
-      }
-    }, 8000);
+    armWatchdog(gen);
     var pr = null;
     try { pr = audio.play(); } catch (err) {
       handlePlayError(gen, err, fromButton);
@@ -461,6 +501,7 @@
     });
   }
 
+  try {
   if (audio && playBtn) {
     playBtn.addEventListener("click", function () {
       if (forceBuffering) { setPlayerState("loading", "forced-buffering"); return; }
@@ -473,37 +514,49 @@
         try { audio.pause(); } catch (e) {}
         return;
       }
-      if (audio.paused) {
-        attemptPlay(true, true);
+      if (fadeIsOut && !audio.paused) {
+        armWantPlay(); intentionalPause = false;
+        cancelFade(false); startFade(userVolume, 600, null, false);
+        setPlayerState("playing", "retoma-fade-out");
+      } else if (audio.paused) {
+        recoverAndPlay(true, true);
       } else {
         fadeOutThenPause();
       }
     });
 
     audio.addEventListener("playing", function () {
+      if ((!opened || !wantPlay) && !fadeIsOut) {
+        intentionalPause = true; setPlayerState("paused", "playing-sem-intencao");
+        try { audio.pause(); } catch (e) {}
+        return;
+      }
       audioUnlocked = true;
       playPending = false;
-      if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
+      clearWatchdog();
+      if (errorBox) errorBox.hidden = true;
       if (playerEl) playerEl.classList.remove("tap-hint");
       setPlayerState("playing", "playing-event");
       if (userVolume > 0 && audio.volume < userVolume * 0.9 && !fadeRaf) fadeIn();
       dbg("playing vol=" + audio.volume.toFixed(2));
     });
-    ["waiting", "stalled"].forEach(function (ev) {
-      audio.addEventListener(ev, function () {
-        if (wantPlay && opened) setPlayerState("loading", ev);
-      });
+    audio.addEventListener("waiting", function () {
+      if (wantPlay && opened) { setPlayerState("loading", "waiting"); armWatchdog(playGen); }
+    });
+    audio.addEventListener("stalled", function () {
+      if (wantPlay && opened && audio.readyState < 3) { setPlayerState("loading", "stalled"); armWatchdog(playGen); }
     });
     audio.addEventListener("seeking", function () {
       if (wantPlay && opened && !audio.paused) setPlayerState("loading", "seeking");
     });
     audio.addEventListener("seeked", function () {
-      if (!audio.paused) setPlayerState("playing", "seeked");
-      else if (playerState === "loading") setPlayerState("paused", "seeked");
+      if (wantPlay && opened && !audio.paused && audio.readyState >= 3) setPlayerState("playing", "seeked");
+      else if (playerState === "loading" && audio.paused) setPlayerState("paused", "seeked");
     });
-    audio.addEventListener("ended", function () { setPlayerState("paused", "ended"); });
+    audio.addEventListener("ended", function () { wantPlay = false; clearWatchdog(); setPlayerState("paused", "ended"); });
     audio.addEventListener("emptied", function () {
-      if (playerState !== "error") setPlayerState("idle", "emptied");
+      if (playPending || (wantPlay && opened)) setPlayerState("loading", "emptied");
+      else if (playerState !== "error") setPlayerState("idle", "emptied");
     });
     audio.addEventListener("play", function () {
       dbg("play ev");
@@ -548,8 +601,9 @@
       dbg("pause ev");
     });
     audio.addEventListener("loadedmetadata", function () {
-      seek.max = audio.duration || 35;
-      tDuration.textContent = fmt(audio.duration);
+      if (seek) seek.max = (audio.duration && isFinite(audio.duration)) ? audio.duration : 37.3;
+      if (tDuration) tDuration.textContent = fmt((audio.duration && isFinite(audio.duration)) ? audio.duration : 37.3);
+      if (pendingSeek !== null) { try { audio.currentTime = pendingSeek; } catch (e) {} pendingSeek = null; }
       paintProgress();
     });
     // baixou depois do arraste? toca sem precisar arrastar de novo
@@ -565,19 +619,17 @@
         if (audio.networkState === 3) {
           audioWarm = false;
           setPlayerState("error", "last-source");
-          if (opened) errorBox.hidden = false;
+          if (opened && errorBox) { errorBox.hidden = false; if (window.__bioPlaceHandle) window.__bioPlaceHandle(); }
         }
       });
     }
     var retryBtn = document.getElementById("retryBtn");
     if (retryBtn) retryBtn.addEventListener("click", function () {
-      errorBox.hidden = true;
-      audioWarm = false;
-      ensureLoaded(true);
+      if (errorBox) errorBox.hidden = true;
       armWantPlay();
-      attemptPlay(true, true);
+      recoverAndPlay(true, true);
     });
-    audio.addEventListener("timeupdate", paintProgress);
+    audio.addEventListener("timeupdate", function () { noteProgress(); paintProgress(); });
     audio.addEventListener("error", function () {
       dbg("audio error code=" + (audio.error && audio.error.code) + " src=" + (audio.currentSrc || "").split("/").pop());
       // erro no elemento com opus de origem: mesma troca de fonte do erro de <source>
@@ -585,7 +637,7 @@
       invalidatePlay();
       audioWarm = false;
       setPlayerState("error", "audio-error");
-      if (opened) errorBox.hidden = false;
+      if (opened && errorBox) { errorBox.hidden = false; if (window.__bioPlaceHandle) window.__bioPlaceHandle(); }
     });
 
     var seekLastSet = 0;
@@ -593,10 +645,16 @@
     function applySeek() {
       seekLastSet = performance.now();
       seekPendingTimer = null;
-      if (audio.duration > 0) { try { audio.currentTime = Number(seek.value); } catch (e) {} }
+      if (!seek) return;
+      if (audio && audio.duration > 0 && isFinite(audio.duration)) { try { audio.currentTime = Number(seek.value); } catch (e) {} }
+      else pendingSeek = Number(seek.value);
       paintProgress();
     }
-    seek.addEventListener("input", function () {
+    if (seek) seek.addEventListener("pointerdown", function () { scrubbing = true; });
+    if (seek) seek.addEventListener("pointerup", function () { scrubbing = false; });
+    if (seek) seek.addEventListener("pointercancel", function () { scrubbing = false; });
+    if (seek) seek.addEventListener("input", function () {
+      scrubbing = true; paintProgress();
       if (performance.now() - seekLastSet > 150) {
         applySeek();
       } else {
@@ -604,7 +662,8 @@
         seekPendingTimer = window.setTimeout(applySeek, 150);
       }
     });
-    seek.addEventListener("change", function () {
+    if (seek) seek.addEventListener("change", function () {
+      scrubbing = false;
       if (seekPendingTimer) { window.clearTimeout(seekPendingTimer); seekPendingTimer = null; }
       applySeek();
     });
@@ -615,16 +674,18 @@
       if (!volRange) return;
       var v = Number(volRange.value);
       volRange.style.setProperty("--fill", v + "%");
+      volRange.setAttribute("aria-valuetext", v + "%");
       if (volumeRow) volumeRow.classList.toggle("muted", v === 0);
     }
     if (volRange) {
       paintVol();
       volRange.addEventListener("input", function () {
         userVolume = Number(volRange.value) / 100;
-        // volume zero não cancela o fade-out; maior que zero cancela e continua ouvindo
-        if (userVolume > 0 && cancelFade(false)) armWantPlay();
-        audio.volume = userVolume;
+        var wasOut = cancelFade(false);
+        if (userVolume > 0 && wasOut) armWantPlay();
+        if (audio) audio.volume = userVolume;
         paintVol();
+        if (window.__bioRenewVol) window.__bioRenewVol();
       });
     }
 
@@ -633,26 +694,46 @@
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (isIOS && volumeRow) volumeRow.classList.add("ios-volume");
     var volCollapseTimer = null;
+    function renewVolTimer() {
+      if (volCollapseTimer) { window.clearTimeout(volCollapseTimer); volCollapseTimer = null; }
+      if (!volumeRow || !volumeRow.classList.contains("vol-open")) return;
+      volCollapseTimer = window.setTimeout(function () {
+        if (volumeRow.contains(document.activeElement)) { renewVolTimer(); return; }
+        setVolOpen(false);
+      }, 2500);
+    }
+    window.__bioRenewVol = renewVolTimer;
     function setVolOpen(on) {
       if (!volumeRow) return;
       volumeRow.classList.toggle("vol-open", on);
-      if (volBtn) volBtn.setAttribute("aria-expanded", on ? "true" : "false");
-      if (volCollapseTimer) { window.clearTimeout(volCollapseTimer); volCollapseTimer = null; }
-      if (on) volCollapseTimer = window.setTimeout(function () { setVolOpen(false); }, 2500);
+      if (volBtn && !isIOS) {
+        volBtn.setAttribute("aria-expanded", on ? "true" : "false");
+        volBtn.setAttribute("aria-label", on ? "Ocultar controle de volume" : "Mostrar controle de volume");
+      }
+      renewVolTimer();
     }
+    if (volumeRow) {
+      volumeRow.addEventListener("focusin", renewVolTimer);
+      volumeRow.addEventListener("pointerdown", renewVolTimer);
+    }
+    if (isIOS && volBtn) { volBtn.setAttribute("aria-label", "Mutar a música"); volBtn.setAttribute("aria-pressed", "false"); volBtn.removeAttribute("aria-expanded"); }
     if (volBtn) {
       volBtn.addEventListener("click", function () {
         if (isIOS) {
           audio.muted = !audio.muted;
           volumeRow.classList.toggle("muted", audio.muted);
           volBtn.setAttribute("aria-label", audio.muted ? "Desmutar a música" : "Mutar a música");
+          volBtn.setAttribute("aria-pressed", audio.muted ? "true" : "false");
           return;
         }
         setVolOpen(!volumeRow.classList.contains("vol-open"));
       });
     }
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape") setVolOpen(false);
+      if (e.key === "Escape" && volumeRow && volumeRow.classList.contains("vol-open")) {
+        window.__bioEscVolAt = performance.now();
+        setVolOpen(false);
+      }
     });
     // watchdog: tocando com volume preso em 0 e slider alto = restaura
     window.setInterval(function () {
@@ -663,11 +744,12 @@
     }, 700);
     document.addEventListener("pointerdown", function (e) {
       if (!volumeRow || !volumeRow.classList.contains("vol-open")) return;
-      if (e.target && volumeRow.contains(e.target)) return;
+      if (e.target && volumeRow.contains && volumeRow.contains(e.target)) return;
       setVolOpen(false);
     });
   }
 
+  } catch (e) {}
   var underCard = document.getElementById("underCard");
   var sheet = document.getElementById("enterSheet");
   var enterBtn = document.getElementById("enterBtn");
@@ -698,9 +780,7 @@
     }
   }
   placeLainStage();
-  if (window.matchMedia("(max-width: 640px)").addEventListener) {
-    window.matchMedia("(max-width: 640px)").addEventListener("change", placeLainStage);
-  }
+  mqChange(window.matchMedia("(max-width: 640px)"), placeLainStage);
   if (lainStage) {
     var stackForLain = document.querySelector(".stack");
 
@@ -716,10 +796,13 @@
       stackForLain.classList.toggle("peek-lain", on);
       document.body.classList.toggle("peek-lain", on);
     }
+    var lainDown = null;
+    document.addEventListener("pointerdown", function (e) { lainDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+    function lainClickOk(e) { return !lainDown || (Math.hypot(e.clientX - lainDown.x, e.clientY - lainDown.y) <= 12 && performance.now() - lainDown.t <= 600); }
     var cardClickEl = document.getElementById("card");
     if (cardClickEl) {
       cardClickEl.addEventListener("click", function (e) {
-        if (!stackForLain) return;
+        if (!stackForLain || !lainClickOk(e)) return;
         if (e.target && e.target.closest && e.target.closest("a, button")) return;
         // ela é pointer-events:none; o clique vem pelo retângulo dela
         var r = lainStage.getBoundingClientRect();
@@ -729,11 +812,11 @@
     }
     var lainOutEl = document.getElementById("lainOut");
     if (lainOutEl) {
-      lainOutEl.addEventListener("click", function () { setPeek(false); });
+      lainOutEl.addEventListener("click", function (e) { if (lainClickOk(e)) setPeek(false); });
     }
 
     document.addEventListener("click", function (e) {
-      if (!stackForLain || !stackForLain.classList.contains("peek-lain")) return;
+      if (!stackForLain || !stackForLain.classList.contains("peek-lain") || !lainClickOk(e)) return;
       if (e.target && e.target.closest && e.target.closest("a, button")) return;
       var lo = document.getElementById("lainOut");
       if (!lo) return;
@@ -744,15 +827,34 @@
   }
   if (underCard && sheet) {
 
-    var gated = document.querySelectorAll(".player, .links");
-    gated.forEach(function (el) { el.inert = true; });
+    var gated = document.querySelectorAll(".player, .links, #playerError");
+    function setGated(on) {
+      Array.prototype.forEach.call(gated, function (el) {
+        el.inert = on;
+        if (!("inert" in el)) {
+          if (on) {
+            el.setAttribute("aria-hidden", "true");
+            Array.prototype.forEach.call(el.querySelectorAll("a,button,input"), function (f) {
+              if (!f.hasAttribute("data-inert-tab")) f.setAttribute("data-inert-tab", String(f.tabIndex));
+              f.tabIndex = -1;
+            });
+          } else {
+            el.removeAttribute("aria-hidden");
+            Array.prototype.forEach.call(el.querySelectorAll("[data-inert-tab]"), function (f) {
+              f.tabIndex = Number(f.getAttribute("data-inert-tab")); f.removeAttribute("data-inert-tab");
+            });
+          }
+        }
+      });
+    }
+    if (!failOpen) setGated(true); else setGated(false);
 
     var PEEK = 132;
     var openedAt = 0;
     var currentTuck = 240;
     /* landscape: dois painéis lado a lado, arraste pro lado (direção do
        Pedro). Portrait segue arraste pra baixo, sem mudança. */
-    var landscapeMQ = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+    var landscapeMQ = window.matchMedia("(orientation: landscape) and (max-height: 500px) and ((pointer: coarse) or (hover: none))");
     function isLandscape() { return landscapeMQ.matches; }
     function landscapeClosedShift() {
       var cardEl = document.getElementById("card");
@@ -760,6 +862,13 @@
       // fechado: painel direito atrás do esquerdo, fresta de 30px à direita
       return (cardEl.offsetLeft + cardEl.offsetWidth + 30) -
         (underCard.offsetLeft + underCard.offsetWidth);
+    }
+    function stackClosedShift() { return stackEl ? Math.max(0, 0.275 * stackEl.offsetWidth - 15) : 0; }
+    function stackShift(px) {
+      if (!stackEl) return;
+      var max = stackClosedShift();
+      var v = Math.max(0, Math.min(max, px));
+      stackEl.style.transform = v > 0 ? "translateX(" + v + "px)" : "";
     }
     function syncHint() {
       if (enterBtn) enterBtn.setAttribute("aria-label", isLandscape()
@@ -832,28 +941,47 @@
       }
     }
     syncSheetHome();
-    applyTuck();
+    if (failOpen) {
+      opened = true;
+      underCard.classList.add("is-open");
+      if (stackEl) stackEl.classList.add("is-open");
+      underCard.style.transform = "none"; underCard.style.marginBottom = "0px"; underCard.style.clipPath = "none";
+      if (stackEl) stackEl.style.transform = "none";
+      sheet.classList.add("prompt-hide"); sheet.inert = true;
+      document.body.classList.add("player-open");
+    } else applyTuck();
     syncHint();
     function placeHandle() {
       var ch = document.getElementById("closeHandle");
       if (!ch) return;
+      if (sheet && sheet.offsetHeight > 0 && !sheet.classList.contains("prompt-hide")) sheet.dataset.h = String(sheet.offsetHeight);
       if (isLandscape()) { ch.style.top = ""; return; }
-      if (opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheet.offsetHeight - 10) + "px";
+      var sheetH = Number(sheet && sheet.dataset.h) || (sheet ? sheet.offsetHeight : 0);
+      if (opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheetH - 10) + "px";
     }
-    window.addEventListener("resize", function () {
+    window.__bioPlaceHandle = placeHandle;
+    var resizeRaf = null;
+    function onResizeLayout() {
+      resizeRaf = null;
       syncSheetHome();
       syncHint();
+      currentTuck = tuckOffset();
       if (opened) {
-        // girou com o painel aberto: reposiciona no eixo certo
         underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
         if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
         underCard.style.marginBottom = isLandscape() ? "0px" : (-currentTuck) + "px";
         clipUnder();
-      } else {
+      } else if (!failOpen) {
         applyTuck();
       }
       placeHandle();
+    }
+    window.addEventListener("resize", function () {
+      if (window.__bioCancelDrags) window.__bioCancelDrags();
+      if (!resizeRaf) resizeRaf = requestAnimationFrame(onResizeLayout);
     });
+    window.addEventListener("orientationchange", function () { if (window.__bioCancelDrags) window.__bioCancelDrags(); });
+    window.addEventListener("blur", function () { if (window.__bioCancelDrags) window.__bioCancelDrags(); });
     window.addEventListener("load", applyTuck);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyTuck);
 
@@ -870,7 +998,7 @@
       window.clearTimeout(teaseTimer);
       teaseOffset = 0;
       grabBase = 0;
-      gated.forEach(function (el) { el.inert = false; });
+      setGated(false);
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
 
@@ -878,6 +1006,7 @@
       if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
       underCard.classList.add("is-open");
 
+      if (sheet.offsetHeight > 0) sheet.dataset.h = String(sheet.offsetHeight);
       sheet.style.maxHeight = sheet.offsetHeight + "px";
       void sheet.offsetHeight;
       if (stackEl) stackEl.classList.add("is-open");
@@ -890,9 +1019,14 @@
       sheet.classList.add("prompt-hide");
       sheet.inert = true;
       document.body.classList.add("player-open");
-      if (!skipPlay) attemptPlay(false, true);
+      if (enterBtn) enterBtn.setAttribute("aria-expanded", "true");
+      var chOpen = document.getElementById("closeHandle");
+      if (chOpen) chOpen.setAttribute("aria-expanded", "true");
+      if (playerState === "error" && errorBox) errorBox.hidden = false;
+      placeHandle();
+      if (!skipPlay) recoverAndPlay(false, true);
       var oAt = openedAt;
-      window.setTimeout(function () { if (opened && openedAt === oAt && audio.paused && wantPlay) attemptPlay(false, false); }, 400);
+      window.setTimeout(function () { if (opened && openedAt === oAt && audio && audio.paused && wantPlay) attemptPlay(false, false); }, 400);
     }
 
     var dragDy = 0;
@@ -912,8 +1046,10 @@
     // abre pelo prompt ou pela faixa de baixo do card, sem precisar acertar o ponto
     document.addEventListener("pointerdown", function (e) {
       if (opened || startY !== null) return;
+      if (e.pointerType === "mouse" && e.button !== 0) return;
       if (performance.now() < dragLockUntil) return;
       var t = e.target;
+      if (t && t.closest && t.closest("#underCard a")) return;
       if (t && t.closest && t.closest("a, button, input, textarea, select") && !t.closest("#enterBtn")) return;
       var cardForDrag = document.getElementById("card");
       var cardR = cardForDrag ? cardForDrag.getBoundingClientRect() : null;
@@ -941,6 +1077,7 @@
       underCard.classList.add("dragging");
       if (stackEl) stackEl.classList.add("dragging");
       if (lainStage) lainStage.classList.add("dragging");
+      try { if (e.target && e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); } catch (err) {}
     });
     var dragPendingY = null;
     var dragPendingX = null;
@@ -953,9 +1090,10 @@
         dragDx = Math.min(-shift, Math.max(0, dragPendingX - startX));
         underCard.style.transform = "translateX(" + (shift + dragDx) + "px)";
         landscapeClip(shift + dragDx);
+        stackShift(stackClosedShift() * (shift < 0 ? Math.max(0, 1 - dragDx / -shift) : 0));
         return;
       }
-      dragDy = Math.max(0, dragPendingY - startY);
+      dragDy = Math.max(0, Math.min(currentTuck + 24, dragPendingY - startY));
       underCard.style.transform = "translateY(" + (-currentTuck + grabBase + dragDy) + "px)";
       if (stackEl) stackEl.style.transform = "translateY(" + (-dragDy / 2) + "px)";
       // clip pela base medida no toque: nada de reler layout a cada frame
@@ -965,6 +1103,7 @@
     window.addEventListener("pointermove", function (e) {
       if (startY === null || opened) return;
       if (openPid !== null && e.pointerId !== openPid) return;
+      if (e.pointerType === "mouse" && e.buttons === 0) { if (window.__bioCancelDrags) window.__bioCancelDrags(); return; }
       dragPendingY = e.clientY;
       dragPendingX = e.clientX;
       if (!dragRafId) dragRafId = requestAnimationFrame(applyOpenDrag);
@@ -972,7 +1111,7 @@
     function endDrag(e) {
       if (startY === null) return;
       if (openPid !== null && e && e.pointerId !== openPid) return;
-      if (dragPendingY !== null) dragDy = Math.max(0, dragPendingY - startY);
+      if (dragPendingY !== null) dragDy = Math.max(0, Math.min(currentTuck + 24, dragPendingY - startY));
       if (dragPendingX !== null && startX !== null) dragDx = Math.max(0, dragPendingX - startX);
       if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = null; }
       dragPendingY = null;
@@ -1007,13 +1146,17 @@
     }
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
-    if (enterBtn) enterBtn.addEventListener("click", function () { openCard(false); });
+    if (enterBtn) enterBtn.addEventListener("click", function (e) {
+      var byKeyboard = e.detail === 0;
+      openCard(false);
+      if (byKeyboard && opened && playBtn) window.setTimeout(function () { try { playBtn.focus(); } catch (err) {} }, 60);
+    });
 
     // qualquer toque com o card aberto retenta o play que o navegador barrou,
     // menos nos controles donos do gesto (capa, handle, volume, seek, links)
     var retryExcluded = function (e) {
       var t = e.target;
-      return t && t.closest && t.closest("#playBtn, #closeHandle, #volBtn, #volRange, #seek, a");
+      return t && t.closest && t.closest("#playBtn, #closeHandle, #volBtn, #volRange, #seek, #retryBtn, a");
     };
     document.addEventListener("pointerdown", function (e) {
       if (!opened || !audio.paused || !wantPlay || retryExcluded(e)) return;
@@ -1024,13 +1167,19 @@
       attemptPlay(false, true);
     });
 
+    document.addEventListener("keydown", function (e) {
+      if (e.key !== "Escape" || !opened) return;
+      if (window.__bioEscVolAt && performance.now() - window.__bioEscVolAt < 80) return;
+      closeCard();
+    });
     var closeHandle = document.getElementById("closeHandle");
     function closeCard() {
       if (!opened) return;
+      var focusInside = underCard.contains(document.activeElement);
       opened = false;
       invalidatePlay();
       window.clearTimeout(teaseTimer);
-      gated.forEach(function (el) { el.inert = true; });
+      setGated(true);
       underCard.classList.remove("is-open");
       underCard.classList.remove("dragging");
       if (stackEl) {
@@ -1055,6 +1204,11 @@
       sheet.classList.remove("prompt-hide");
       sheet.inert = false;
       document.body.classList.remove("player-open");
+      if (enterBtn) enterBtn.setAttribute("aria-expanded", "false");
+      var chClose = document.getElementById("closeHandle");
+      if (chClose) chClose.setAttribute("aria-expanded", "false");
+      if (errorBox) errorBox.hidden = true;
+      if (focusInside && enterBtn) window.setTimeout(function () { try { enterBtn.focus(); } catch (err) {} }, 60);
       window.setTimeout(function () { sheet.style.maxHeight = ""; }, 620);
       scheduleTease();
     }
@@ -1069,6 +1223,7 @@
       // fecha pelo handle (área grande) ou pelo topo do undercard, fora dos controles
       document.addEventListener("pointerdown", function (e) {
         if (!opened || cStartY !== null) return;
+        if (e.pointerType === "mouse" && e.button !== 0) return;
         var t = e.target;
         if (t && t.closest) {
           if (t.closest("a, input, textarea, select")) return;
@@ -1092,6 +1247,7 @@
         underCard.classList.add("dragging");
         if (stackEl) stackEl.classList.add("dragging");
         if (lainStage) lainStage.classList.add("dragging");
+        try { if (e.target && e.target.setPointerCapture) e.target.setPointerCapture(e.pointerId); } catch (err) {}
       });
       var closePendingY = null;
       var closePendingX = null;
@@ -1100,12 +1256,14 @@
         closeRafId = null;
         if (cStartY === null || !opened || closePendingY === null) return;
         if (isLandscape()) {
-          cDx = Math.max(landscapeClosedShift(), Math.min(0, closePendingX - cStartX));
+          var cShift = landscapeClosedShift();
+          cDx = Math.max(cShift, Math.min(0, closePendingX - cStartX));
           underCard.style.transform = "translateX(" + cDx + "px)";
           landscapeClip(cDx);
+          stackShift(stackClosedShift() * (cShift < 0 ? Math.min(1, Math.max(0, cDx / cShift)) : 0));
           return;
         }
-        cDy = Math.min(0, closePendingY - cStartY);
+        cDy = Math.max(-(currentTuck + 24), Math.min(0, closePendingY - cStartY));
         underCard.style.transform = "translateY(" + cDy + "px)";
         if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2 - cDy / 2) + "px)";
         setClip(closeLeak0 - cDy);
@@ -1114,6 +1272,7 @@
       window.addEventListener("pointermove", function (e) {
         if (cStartY === null || !opened) return;
         if (closePid !== null && e.pointerId !== closePid) return;
+        if (e.pointerType === "mouse" && e.buttons === 0) { if (window.__bioCancelDrags) window.__bioCancelDrags(); return; }
         if (e.clientY - cStartY > 10) cPressDownMoved = true;
         closePendingY = e.clientY;
         closePendingX = e.clientX;
@@ -1124,7 +1283,7 @@
         if (closePid !== null && e && e.pointerId !== closePid) return;
         if (closePendingY !== null) {
           if (closePendingY - cStartY > 10) cPressDownMoved = true;
-          cDy = Math.min(0, closePendingY - cStartY);
+          cDy = Math.max(-(currentTuck + 24), Math.min(0, closePendingY - cStartY));
         }
         if (closePendingX !== null && cStartX !== null) cDx = Math.min(0, closePendingX - cStartX);
         if (closeRafId) { cancelAnimationFrame(closeRafId); closeRafId = null; }
@@ -1141,8 +1300,7 @@
         if (!cancelled && wasUp < -60) {
           closeCard();
         } else {
-          // arrastou pra baixo (ou foi cancelado) sobre o handle: o click seguinte não pode fechar o card
-          if (cPressDownMoved || cancelled) closeSuppressUntil = performance.now() + 400;
+          if (cPressDownMoved || cancelled || Math.abs(wasUp) > 10) closeSuppressUntil = performance.now() + 400;
           cPressDownMoved = false;
           underCard.classList.remove("dragging");
           if (stackEl) stackEl.classList.remove("dragging");
@@ -1201,14 +1359,53 @@
         teaseRaf = window.requestAnimationFrame(step);
       }, 1500);
     }
+    window.__bioCancelDrags = function () {
+      if (startY !== null) {
+        startY = null; startX = null; openPid = null; dragDy = 0; dragDx = 0; grabBase = 0;
+        if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = null; }
+        dragPendingY = null; dragPendingX = null;
+        document.body.classList.remove("dragging");
+        underCard.classList.remove("dragging");
+        if (stackEl) { stackEl.classList.remove("dragging"); stackEl.style.transform = ""; }
+        if (lainStage) lainStage.classList.remove("dragging");
+        setLainShift(0);
+        if (!opened && !failOpen) applyTuck();
+      }
+      if (cStartY !== null) {
+        cStartY = null; cStartX = null; closePid = null;
+        document.body.classList.remove("dragging");
+        underCard.classList.remove("dragging");
+        if (stackEl) stackEl.classList.remove("dragging");
+        if (lainStage) lainStage.classList.remove("dragging");
+        if (opened) {
+          underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+          if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
+          clipUnder();
+          if (!isLandscape()) setLainShift(currentTuck * 0.35);
+        }
+      }
+    };
     scheduleTease();
+    window.__bioReady = true;
+  } else {
+    window.__bioReady = true;
   }
 
   function initScramble(el) {
     if (reduceMotion) return;
-    if (!el.closest("a")) el.setAttribute("aria-label", el.textContent.trim());
+    var inHidden = el.closest && el.closest('[aria-hidden="true"]');
+    if (!inHidden) {
+      if (el.tagName === "H1") el.setAttribute("aria-label", el.textContent.trim());
+      else {
+        var sr = document.createElement("span");
+        sr.className = "sr-only";
+        sr.textContent = el.textContent.trim();
+        if (el.parentNode) el.parentNode.insertBefore(sr, el);
+        el.setAttribute("aria-hidden", "true");
+      }
+    }
     var chars = [];
-    Array.from(el.childNodes).slice().forEach(function (node) {
+    [].slice.call(el.childNodes).forEach(function (node) {
       if (node.nodeType === 3) {
         var frag = document.createDocumentFragment();
         node.textContent.split("").forEach(function (ch) {
@@ -1220,12 +1417,13 @@
         });
         el.replaceChild(frag, node);
       } else if (node.nodeType === 1 && node.tagName !== "BR") {
-        chars.push({ span: node, orig: node.textContent, energy: 0, rect: null });
+        node.setAttribute("aria-hidden", "true");
       }
     });
     if (!chars.length) return;
 
     var SCRAMBLE_CHARS = ".:";
+    var frameMod = (el.closest && el.closest(".typographics")) ? 4 : 2;
     var RADIUS = 100, SPEED = 0.5;
     var raf = null, hovering = false, mx = -9999, my = -9999, frameCount = 0;
     var introStart = null, introDur = 1200;
@@ -1252,17 +1450,17 @@
         var d = Math.hypot(c.rect.x - mx, c.rect.y - my);
         if (forceScramble) {
           c.energy = 1; moving++;
-          if (frameCount % 2 === 0) c.span.textContent = "▪▮▯".charAt(Math.floor(Math.random() * 3));
+          if (frameCount % frameMod === 0) c.span.textContent = "▪▮▯".charAt(Math.floor(Math.random() * 3));
         } else if (hovering && !inIntro && d < RADIUS) {
           c.energy = 1; moving++;
-          if (frameCount % 2 === 0) c.span.textContent = randChar();
+          if (frameCount % frameMod === 0) c.span.textContent = randChar();
         } else if (inIntro && !revealed) {
           moving++;
-          if (frameCount % 2 === 0) c.span.textContent = randChar();
+          if (frameCount % frameMod === 0) c.span.textContent = randChar();
         } else if (c.energy > 0) {
           c.energy = Math.max(0, c.energy - 0.06 - SPEED * 0.02);
           moving++;
-          c.span.textContent = c.energy > 0.3 && frameCount % 2 === 0 ? randChar() : c.orig;
+          c.span.textContent = c.energy > 0.3 && frameCount % frameMod === 0 ? randChar() : c.orig;
         } else if (c.span.textContent !== c.orig) {
           c.span.textContent = c.orig;
         }
@@ -1299,9 +1497,11 @@
 
   }
 
-  document.querySelectorAll(".scramble-text").forEach(function (el) {
-    initScramble(el);
-  });
+  try {
+    Array.prototype.forEach.call(document.querySelectorAll(".scramble-text"), function (el) {
+      try { initScramble(el); } catch (e) {}
+    });
+  } catch (e) {}
 
   var typoZone = document.querySelector(".typographics");
   if (typoZone && !reduceMotion) {
@@ -1322,7 +1522,7 @@
           }).join("");
         }, 110);
       }
-      typoZone.querySelectorAll(".scramble-text").forEach(function (el) {
+      Array.prototype.forEach.call(typoZone.querySelectorAll(".scramble-text"), function (el) {
         if (el.id === "typoRotator" || !el.__setForceScramble) return;
         if (typoRevealed) {
           el.__setForceScramble(false);
@@ -1333,9 +1533,7 @@
       });
     }
     applyTypoState();
-    if (window.matchMedia("(min-width: 821px)").addEventListener) {
-      window.matchMedia("(min-width: 821px)").addEventListener("change", applyTypoState);
-    }
+    mqChange(window.matchMedia("(min-width: 821px)"), applyTypoState);
     /* mobile: só revela com toque específico no canto inferior esquerdo —
        toque curto, parado, dentro da zoninha do canto. Sem isso, qualquer
        toque/arraste que terminasse na área (220x175, meia altura do
@@ -1347,13 +1545,13 @@
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("a, button")) return;
       var r = typoZone.getBoundingClientRect();
+      if (!typoDown) return;
+      var movedEgg = Math.hypot(e.clientX - typoDown.x, e.clientY - typoDown.y);
+      if (movedEgg > 12 || performance.now() - typoDown.t > 600) return;
       if (window.matchMedia("(pointer: coarse)").matches) {
         var inCorner = e.clientX >= r.left - 6 && e.clientX <= r.left + 150 &&
           e.clientY >= r.bottom - 96 && e.clientY <= r.bottom + 6;
         if (!inCorner) return;
-        if (!typoDown) return;
-        var moved = Math.hypot(e.clientX - typoDown.x, e.clientY - typoDown.y);
-        if (moved > 12 || performance.now() - typoDown.t > 600) return;
       } else if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
         return;
       }
@@ -1362,11 +1560,13 @@
     });
   }
 
+  try {
   var fluxCanvas = document.getElementById("fluxBg");
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
   if (fluxCanvas) {
     // preserveDrawingBuffer: sem ele não dá pra copiar esse canvas depois
-    var fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
+    var fgl = null;
+    try { fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true }); } catch (e) { fgl = null; }
     if (fgl) {
       var FVS = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }";
       var FFS = [
@@ -1417,15 +1617,23 @@
         if (!fgl.getShaderParameter(sh, fgl.COMPILE_STATUS)) dbg("shader falhou");
         return sh;
       }
+      var fluxDead = false;
       fluxCanvas.addEventListener("webglcontextlost", function (e) {
         e.preventDefault();
+        fluxDead = true;
         fluxCanvas.style.opacity = "0";
+        document.body.classList.add("webgl-off");
         loaderFluxDone();
       });
       var fprog = fgl.createProgram();
       fgl.attachShader(fprog, fcompile(fgl.VERTEX_SHADER, FVS));
       fgl.attachShader(fprog, fcompile(fgl.FRAGMENT_SHADER, FFS));
       fgl.linkProgram(fprog);
+      if (!fgl.getProgramParameter(fprog, fgl.LINK_STATUS)) {
+        document.body.classList.add("webgl-off");
+        loaderFluxDone();
+        throw new Error("webgl link falhou");
+      }
       fgl.useProgram(fprog);
 
       var fbuf = fgl.createBuffer();
@@ -1443,7 +1651,7 @@
       var fMouseX = 0.5, fMouseY = 0.5, fSwirlX = 0.5, fSwirlY = 0.5, fSwirlT0 = -10;
       var copyCtx = cardCopyCanvas ? cardCopyCanvas.getContext("2d") : null;
       var btnCopies = [];
-      document.querySelectorAll(".btn-flux-copy").forEach(function (cv) {
+      Array.prototype.forEach.call(document.querySelectorAll(".btn-flux-copy"), function (cv) {
         btnCopies.push({ canvas: cv, ctx2: cv.getContext("2d"), btn: cv.parentNode });
       });
       var cardElCopy = document.getElementById("card");
@@ -1457,13 +1665,13 @@
         fgl.uniform2f(fuRes, fluxCanvas.width, fluxCanvas.height);
         if (cardCopyCanvas && cardElCopy) {
           var cr = cardElCopy.getBoundingClientRect();
-          var cs2 = Math.min(window.devicePixelRatio || 1, 1.5);
+          var cs2 = coarsePointer ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
           cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) * cs2));
           cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) * cs2));
         }
         btnCopies.forEach(function (b) {
           var br = b.btn.getBoundingClientRect();
-          var cs3 = Math.min(window.devicePixelRatio || 1, 1.5);
+          var cs3 = coarsePointer ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
           b.canvas.width = Math.max(2, Math.round((br.width + 28) * cs3));
           b.canvas.height = Math.max(2, Math.round((br.height + 28) * cs3));
         });
@@ -1484,7 +1692,7 @@
         if (startY !== null || cStartY !== null) return;
         // mobile: recortar as cópias a ~15fps já basta, o borrão esconde o passo
         var nowMs = performance.now();
-        if (coarsePointer && nowMs - lastCopyAt < 66) return;
+        if (nowMs - lastCopyAt < (coarsePointer ? 66 : 33)) return;
         lastCopyAt = nowMs;
         // mesmo fundo recortado atrás do card; o blur é do css
         drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
@@ -1508,6 +1716,7 @@
       } else {
         var fluxLastDraw = 0;
         (function fluxLoop(now) {
+          if (fluxDead) return;
           var draggingNow = startY !== null || cStartY !== null;
           if (draggingNow) {
             if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
@@ -1525,22 +1734,29 @@
         fMouseX = e.clientX / window.innerWidth;
         fMouseY = 1 - e.clientY / window.innerHeight;
         fgl.uniform1f(fuMouseOn, 1);
-      });
+      }, { passive: true });
       window.addEventListener("pointerdown", function (e) {
         if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
         fSwirlX = e.clientX / window.innerWidth;
         fSwirlY = 1 - e.clientY / window.innerHeight;
         fSwirlT0 = performance.now();
       });
+      var fluxResizeRaf = null;
       window.addEventListener("resize", function () {
-        sizeFlux();
-        if (reduceMotion) drawFlux(performance.now());
+        if (fluxResizeRaf) return;
+        fluxResizeRaf = requestAnimationFrame(function () {
+          fluxResizeRaf = null;
+          sizeFlux();
+          if (reduceMotion && !fluxDead) drawFlux(performance.now());
+        });
       });
     } else {
+      document.body.classList.add("webgl-off");
       loaderFluxDone();
     }
   }
 
+  } catch (e) { document.body.classList.add("webgl-off"); loaderFluxDone(); }
   var typoRotator = document.getElementById("typoRotator");
   if (typoRotator && !reduceMotion) {
 
@@ -1572,8 +1788,8 @@
      .stack — rotate sem perspectiva quase não se percebe), amplitude
      maior e neutro que se recentra se a primeira leitura foi numa pose
      extrema (delta saturado parecia sensor morto). */
-  (function initGyro() {
-    var gyroDiag = /[?&]gyro=1(?:&|$)/.test(location.search);
+  try { (function initGyro() {
+    var gyroDiag = /[?&]gyro=1(?:&|#|$)/.test(location.search + location.hash);
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -1582,8 +1798,17 @@
       baseBeta: null, baseGamma: null, dx: 0, dy: 0,
       sensorAlive: false, fallbackOn: false, attached: false
     };
+    var diagLastAt = 0;
+    function screenAngle() {
+      if (screen.orientation && typeof screen.orientation.angle === "number") return screen.orientation.angle;
+      if (typeof window.orientation === "number") return window.orientation;
+      return 0;
+    }
     function paintDiag(extra) {
       if (!gyroDiag) return;
+      var nowD = performance.now();
+      if (!extra && nowD - diagLastAt < 250) return;
+      diagLastAt = nowD;
       if (!diagEl) {
         diagEl = document.createElement("pre");
         diagEl.id = "gyrodiag";
@@ -1601,6 +1826,7 @@
         "beta=" + fmt(diagState.beta) + " gamma=" + fmt(diagState.gamma) + " alpha=" + fmt(diagState.alpha) + "\n" +
         "base beta=" + fmt(diagState.baseBeta) + " gamma=" + fmt(diagState.baseGamma) +
         " dx=" + fmt(diagState.dx) + " dy=" + fmt(diagState.dy) + "\n" +
+        "anguloTela=" + screenAngle() + "\n" +
         "alvo rotateX=" + tgtX.toFixed(2) + " rotateY=" + tgtY.toFixed(2) +
         " atual X=" + curX.toFixed(2) + " Y=" + curY.toFixed(2) +
         (extra ? "\n" + extra : "");
@@ -1610,15 +1836,19 @@
     var baseBeta = null, baseGamma = null;
     var tgtX = 0, tgtY = 0, curX = 0, curY = 0, gyroRaf = null, attached = false;
     var sensorAlive = false, fallbackOn = false, fallbackTimer = null;
+    var nullStreak = 0, baseSetAt = 0, lastAngle = null, lastPaintAt = 0, activePid = null;
     function clamp(v, m) { return v < -m ? -m : (v > m ? m : v); }
     if (!gyroCard) { paintDiag("sem #card"); return; }
     // iOS pede permissão nativa: fora, nem sensor nem fallback nem aviso.
     if (isIOS) { paintDiag("iOS: giroscópio desligado por decisão, sem aviso"); return; }
     if (reduceMotion && !gyroDiag) return;
-    function paintGyro() {
+    function paintGyro(now) {
       gyroRaf = null;
-      curX += (tgtX - curX) * 0.12;
-      curY += (tgtY - curY) * 0.12;
+      var dt = lastPaintAt ? Math.min(64, Math.max(1, (now || performance.now()) - lastPaintAt)) : 16.7;
+      lastPaintAt = now || performance.now();
+      var k = 1 - Math.pow(1 - 0.12, dt / 16.7);
+      curX += (tgtX - curX) * k;
+      curY += (tgtY - curY) * k;
       if (Math.abs(tgtX - curX) < 0.01) curX = tgtX;
       if (Math.abs(tgtY - curY) < 0.01) curY = tgtY;
       if (!reduceMotion) {
@@ -1629,13 +1859,13 @@
         gyroCard.style.setProperty("transform",
           "perspective(900px) rotateX(" + curX.toFixed(2) + "deg) rotateY(" + curY.toFixed(2) + "deg)", "important");
         if (gyroBg) gyroBg.style.transform =
-          "scale(1.06) translate3d(" + (-curY * 2.6).toFixed(1) + "px," + (curX * 2.6).toFixed(1) + "px,0)";
+          "scale(1.06) translate3d(" + (-curY * 1.3).toFixed(1) + "px," + (curX * 1.3).toFixed(1) + "px,0)";
         paintLain();
       }
       paintDiag(reduceMotion ? "reduceMotion: sensor lido, sem animar" : "");
       if (curX !== tgtX || curY !== tgtY) gyroRaf = requestAnimationFrame(paintGyro);
     }
-    function queueGyro() { if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
+    function queueGyro() { if (Math.abs(tgtX - curX) < 0.005 && Math.abs(tgtY - curY) < 0.005) return; if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
     /* Fallback (Brave Android bloqueia sensores de movimento por padrão e
        entrega deviceorientation com beta/gamma nulos, sem aviso): se o
        sensor não responder, o dedo/mouse deslizando inclina o card de
@@ -1643,6 +1873,10 @@
        ao soltar. Se um dia o sensor acordar, ele assume e o fallback sai. */
     function onPointerParallax(e) {
       if (sensorAlive) return;
+      if (e.pointerType && e.pointerType !== "touch" && e.pointerType !== "pen") return;
+      if (activePid === null) activePid = e.pointerId;
+      if (e.pointerId !== activePid) return;
+      if (e.target && e.target.closest && e.target.closest("a, button, input")) return;
       if (startY !== null || cStartY !== null) return;
       var nx = (e.clientX / window.innerWidth - 0.5) * 2;
       var ny = (e.clientY / window.innerHeight - 0.5) * 2;
@@ -1650,7 +1884,9 @@
       tgtX = -clamp(ny, 1) * 4;
       queueGyro();
     }
-    function resetParallax() {
+    function resetParallax(e) {
+      if (e && activePid !== null && e.pointerId !== activePid) return;
+      activePid = null;
       if (sensorAlive) return;
       tgtX = 0; tgtY = 0;
       queueGyro();
@@ -1670,36 +1906,51 @@
     function onOrient(e) {
       diagState.events++;
       diagState.beta = e.beta; diagState.gamma = e.gamma; diagState.alpha = e.alpha;
-      if (e.beta === null || e.gamma === null) {
+      if (!Number.isFinite(e.beta) || !Number.isFinite(e.gamma)) {
         diagState.nullEvents++;
+        nullStreak++;
+        if (nullStreak >= 30 && sensorAlive) {
+          sensorAlive = false; gyroSensorAlive = false; diagState.sensorAlive = false;
+          tgtX = 0; tgtY = 0; queueGyro();
+          document.body.classList.remove("gyro-on");
+        }
         paintDiag("evento com beta/gamma nulos (sensor bloqueado no navegador)");
         enableFallback();
         return;
       }
+      nullStreak = 0;
       if (!sensorAlive) {
-        sensorAlive = true;
+        sensorAlive = true; gyroSensorAlive = true;
         diagState.sensorAlive = true;
+        document.body.classList.add("gyro-on");
         if (fallbackTimer) { window.clearTimeout(fallbackTimer); fallbackTimer = null; }
       }
+      var angNow = screenAngle();
+      if (lastAngle !== null && angNow !== lastAngle) { baseBeta = null; baseGamma = null; tgtX = 0; tgtY = 0; }
+      lastAngle = angNow;
       if (baseBeta === null) {
-        baseBeta = e.beta; baseGamma = e.gamma;
+        baseBeta = e.beta; baseGamma = e.gamma; baseSetAt = performance.now();
         diagState.baseBeta = baseBeta; diagState.baseGamma = baseGamma;
         paintDiag("neutro definido na primeira leitura");
         return;
       }
-      var dBeta = e.beta - baseBeta;
-      var dGamma = e.gamma - baseGamma;
+      function wrapDelta(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
+      var dBeta = wrapDelta(e.beta - baseBeta);
+      var dGamma = wrapDelta(e.gamma - baseGamma);
       /* Pose extrema na primeira leitura (celular deitado, pegando o
          aparelho) saturava o delta e inclinar não mudava nada — parecia
          sensor morto. Se o delta passa de 28°, o neutro desliza devagar
          pra pose atual e o movimento volta a responder. */
-      if (Math.abs(dBeta) > 28) { baseBeta += dBeta * 0.04; dBeta = e.beta - baseBeta; }
-      if (Math.abs(dGamma) > 28) { baseGamma += dGamma * 0.04; dGamma = e.gamma - baseGamma; }
+      if (performance.now() - baseSetAt < 3000) {
+        if (Math.abs(dBeta) > 28) { baseBeta += dBeta * 0.04; dBeta = wrapDelta(e.beta - baseBeta); }
+        if (Math.abs(dGamma) > 28) { baseGamma += dGamma * 0.04; dGamma = wrapDelta(e.gamma - baseGamma); }
+      }
       diagState.baseBeta = baseBeta; diagState.baseGamma = baseGamma;
-      var angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      var angle = screenAngle();
       var dx, dy;
       if (angle === 90) { dx = -dBeta; dy = dGamma; }
       else if (angle === -90 || angle === 270) { dx = dBeta; dy = -dGamma; }
+      else if (angle === 180 || angle === -180) { dx = -dGamma; dy = -dBeta; }
       else { dx = dGamma; dy = dBeta; }
       if (Math.abs(dx) < 0.4) dx = 0;
       if (Math.abs(dy) < 0.4) dy = 0;
@@ -1714,9 +1965,11 @@
       if (attached) return;
       attached = true;
       diagState.attached = true;
-      document.body.classList.add("gyro-on");
       window.addEventListener("deviceorientation", onOrient, { passive: true });
-      window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; });
+      window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; tgtX = 0; tgtY = 0; lastAngle = null; queueGyro(); });
+      window.addEventListener("pageshow", function (e) {
+        if (e.persisted) { baseBeta = null; baseGamma = null; tgtX = 0; tgtY = 0; lastAngle = null; queueGyro(); }
+      });
       paintDiag("listener deviceorientation registrado");
     }
     /* Android/Chromium não pede permissão: liga direto mesmo se o
@@ -1732,7 +1985,7 @@
       enableFallback();
     }, 1500);
     paintDiag("init");
-  })();
+  })(); } catch (e) {}
 
   var card = document.getElementById("card");
   if (
@@ -1743,6 +1996,8 @@
     var rafId = null;
     var targetX = 0;
     var targetY = 0;
+    var tiltResetTimer = null;
+    var tiltRect = null;
 
     function applyTilt() {
       rafId = null;
@@ -1763,23 +2018,32 @@
     function resetTilt() {
       targetX = 0;
       targetY = 0;
+      tiltRect = null;
       if (lainStage) lainStage.classList.remove("dragging");
       queueTilt();
-      window.setTimeout(function () {
-        card.style.removeProperty("transform");
+      if (tiltResetTimer) window.clearTimeout(tiltResetTimer);
+      tiltResetTimer = window.setTimeout(function () {
+        tiltResetTimer = null;
+        if (!gyroSensorAlive && targetX === 0 && targetY === 0) card.style.removeProperty("transform");
       }, 180);
     }
 
     card.addEventListener("pointermove", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
+      if (gyroSensorAlive) return;
+      if (startY !== null || cStartY !== null) return;
+      if (tiltResetTimer) { window.clearTimeout(tiltResetTimer); tiltResetTimer = null; }
       if (lainStage) lainStage.classList.add("dragging");
-      var rect = card.getBoundingClientRect();
+      if (!tiltRect) tiltRect = card.getBoundingClientRect();
+      var rect = tiltRect;
       var px = (e.clientX - rect.left) / rect.width - 0.5;
       var py = (e.clientY - rect.top) / rect.height - 0.5;
       targetY = px * 28;
       targetX = -py * 22;
       queueTilt();
-    });
+    }, { passive: true });
 
     card.addEventListener("pointerleave", resetTilt);
+    window.addEventListener("resize", function () { tiltRect = null; }, { passive: true });
   }
 })();
