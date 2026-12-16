@@ -1004,7 +1004,8 @@ body.peek-lain .lain-out {
     width: 220px;
     height: 175px;
     z-index: 0;
-    pointer-events: none;
+    pointer-events: auto;
+    cursor: pointer;
     color: #cfe0ff;
     font-family: "IBM Plex Mono", ui-monospace, monospace;
     overflow: visible;
@@ -1019,6 +1020,10 @@ body.peek-lain .lain-out {
   opacity: 0.45;
   animation: typoFloat 7s ease-in-out infinite alternate;
   text-shadow: -1px 0 rgba(255, 70, 90, 0.5), 1px 0 rgba(70, 190, 255, 0.5);
+  transition: opacity 0.5s ease;
+
+/* escondido: os tortinhos somem de vez; só voltam quando revela no clique */
+.typographics:not(.typo-revealed) .typo-floater { opacity: 0; }
 }
 
 .typo-a {
@@ -1093,6 +1098,18 @@ body.peek-lain .lain-out {
   flex-direction: column;
   gap: 7px;
   animation: typoScroll 16s linear infinite;
+  /* escondido: lista vira borrão ilegível; revelado: limpa */
+  filter: blur(3px);
+  opacity: 0.35;
+  transition: filter 0.4s ease, opacity 0.4s ease;
+}
+
+.typographics.typo-revealed .typo-scroll-track {
+  filter: none;
+  opacity: 1;
+}
+
+
 }
 
 .typo-scroll-track span {

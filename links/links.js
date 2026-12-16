@@ -478,7 +478,7 @@
     scheduleTease();
   }
 
-  function initScramble(el, introDelay) {
+  function initScramble(el) {
     if (reduceMotion) return;
     el.setAttribute("aria-label", el.textContent.trim());
     var chars = [];
@@ -500,9 +500,10 @@
     if (!chars.length) return;
 
     var SCRAMBLE_CHARS = ".:";
-    var RADIUS = 100, TRAIL = 0.6, SPEED = 0.5;
+    var RADIUS = 100, SPEED = 0.5;
     var raf = null, hovering = false, mx = -9999, my = -9999, frameCount = 0;
     var introStart = null, introDur = 1200;
+    var forceScramble = false;
 
     function randChar() { return SCRAMBLE_CHARS.charAt(Math.floor(Math.random() * SCRAMBLE_CHARS.length)); }
     function measure() {
@@ -523,7 +524,10 @@
         var inIntro = introStart !== null;
         var revealed = !inIntro || i / chars.length < progress;
         var d = Math.hypot(c.rect.x - mx, c.rect.y - my);
-        if (hovering && !inIntro && d < RADIUS) {
+        if (forceScramble) {
+          c.energy = 1; moving++;
+          if (frameCount % 2 === 0) c.span.textContent = "▪▮▯".charAt(Math.floor(Math.random() * 3));
+        } else if (hovering && !inIntro && d < RADIUS) {
           c.energy = 1; moving++;
           if (frameCount % 2 === 0) c.span.textContent = randChar();
         } else if (inIntro && !revealed) {
@@ -543,6 +547,17 @@
     }
     function kick() { if (!raf) raf = requestAnimationFrame(loop); }
 
+    el.__replayScramble = function () {
+      introStart = performance.now();
+      introDur = 750;
+      measure();
+      kick();
+    };
+    el.__setForceScramble = function (on) {
+      forceScramble = on;
+      if (on) { measure(); kick(); }
+    };
+
     el.addEventListener("pointerenter", function (e) {
       hovering = true; mx = e.clientX; my = e.clientY; measure(); kick();
     });
@@ -556,9 +571,49 @@
 
   }
 
-  document.querySelectorAll(".scramble-text").forEach(function (el, i) {
-    initScramble(el, i * 140);
+  document.querySelectorAll(".scramble-text").forEach(function (el) {
+    initScramble(el);
   });
+
+  var typoZone = document.querySelector(".typographics");
+  if (typoZone && !reduceMotion) {
+    /* nascida ilegível (quadradinhos em loop); clicar nela revela, clicar de novo volta a esconder */
+    var typoRevealed = false;
+    var rotSquaresTimer = null;
+    function applyTypoState() {
+      if (!window.matchMedia("(min-width: 821px)").matches) return;
+      typoZone.classList.toggle("typo-revealed", typoRevealed);
+      var rot = document.getElementById("typoRotator");
+      if (typoRevealed) {
+        if (rotSquaresTimer) { window.clearInterval(rotSquaresTimer); rotSquaresTimer = null; }
+        if (rot && typeof typoWords !== "undefined") rot.textContent = typoWords[typoIdx];
+      } else if (rot && !rotSquaresTimer) {
+        rotSquaresTimer = window.setInterval(function () {
+          if (document.hidden || typoRevealed) return;
+          rot.textContent = rot.textContent.split("").map(function (ch) {
+            return ch === " " ? " " : "▮▯▪".charAt(Math.floor(Math.random() * 3));
+          }).join("");
+        }, 110);
+      }
+      typoZone.querySelectorAll(".scramble-text").forEach(function (el) {
+        if (el.id === "typoRotator" || !el.__setForceScramble) return;
+        if (typoRevealed) {
+          el.__setForceScramble(false);
+          if (el.__replayScramble) el.__replayScramble();
+        } else {
+          el.__setForceScramble(true);
+        }
+      });
+    }
+    applyTypoState();
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("a, button")) return;
+      var r = typoZone.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      typoRevealed = !typoRevealed;
+      applyTypoState();
+    });
+  }
 
   var fluxCanvas = document.getElementById("fluxBg");
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
@@ -717,6 +772,7 @@
     var typoIdx = 0;
     window.setInterval(function () {
       if (document.hidden) return;
+      if (typeof typoRevealed !== "undefined" && !typoRevealed) return;
       typoIdx = (typoIdx + 1) % typoWords.length;
       typoRotator.classList.remove("typo-flip");
       void typoRotator.offsetWidth;
