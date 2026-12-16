@@ -1228,7 +1228,7 @@
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
   if (fluxCanvas) {
     // preserveDrawingBuffer: sem ele não dá pra copiar esse canvas depois
-    var fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: false });
+    var fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (fgl) {
       var FVS = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }";
       var FFS = [
@@ -1317,16 +1317,17 @@
         fluxCanvas.height = Math.max(2, Math.round(window.innerHeight * scale));
         fgl.viewport(0, 0, fluxCanvas.width, fluxCanvas.height);
         fgl.uniform2f(fuRes, fluxCanvas.width, fluxCanvas.height);
-        // cópia low-res: o downsample + upscale suave É o blur (mecanismo único)
         if (cardCopyCanvas && cardElCopy) {
           var cr = cardElCopy.getBoundingClientRect();
-          cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) / 4));
-          cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) / 4));
+          var cs2 = Math.min(window.devicePixelRatio || 1, 1.5);
+          cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) * cs2));
+          cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) * cs2));
         }
         btnCopies.forEach(function (b) {
           var br = b.btn.getBoundingClientRect();
-          b.canvas.width = Math.max(2, Math.round((br.width + 28) / 4));
-          b.canvas.height = Math.max(2, Math.round((br.height + 28) / 4));
+          var cs3 = Math.min(window.devicePixelRatio || 1, 1.5);
+          b.canvas.width = Math.max(2, Math.round((br.width + 28) * cs3));
+          b.canvas.height = Math.max(2, Math.round((br.height + 28) * cs3));
         });
       }
       function drawCopyRegion(ctx2, canvasEl, hostEl, pad) {
@@ -1345,7 +1346,7 @@
         if (startY !== null || cStartY !== null) return;
         // mobile: recortar as cópias a ~15fps já basta, o borrão esconde o passo
         var nowMs = performance.now();
-        if (nowMs - lastCopyAt < (coarsePointer ? 66 : 33)) return;
+        if (coarsePointer && nowMs - lastCopyAt < 66) return;
         lastCopyAt = nowMs;
         // mesmo fundo recortado atrás do card; o blur é do css
         drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
@@ -1371,7 +1372,7 @@
         (function fluxLoop(now) {
           var draggingNow = startY !== null || cStartY !== null;
           if (draggingNow) {
-            // fundo congelado durante o gesto: atrás do vidro ninguém nota
+            if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
           } else if (!coarsePointer || now - fluxLastDraw >= 33) {
             // mobile: ~30fps já basta pras linhas, metade do custo
             fluxLastDraw = now;

@@ -31,7 +31,7 @@
     <meta name="twitter:title" content="pdr0 — links" />
     <meta name="twitter:description" content="somewhere in the wired · computing, etc." />
     <meta name="twitter:image" content="https://pedrofoggiato.com/assets/hub/og-links.jpg" />
-    <link rel="stylesheet" href="/bio-teste/bio.css?v=3" />
+    <link rel="stylesheet" href="/bio-teste/bio.css?v=4" />
     <noscript><style>.enter-sheet { display: none !important; } .under-card { transform: none !important; } .loader { display: none !important; }</style></noscript>
     <script>window.__bioFailsafe=setTimeout(function(){if(window.__bioReady)return;document.documentElement.classList.add("js-failsafe");document.querySelectorAll(".player,.links").forEach(function(el){el.inert=false;});},4000);</script>
   </head>
@@ -177,7 +177,6 @@
           <button class="cover-btn" id="playBtn" type="button" aria-label="Tocar trecho de is it really you" aria-pressed="false">
             <img class="cover-img" src="/assets/hub/player-cover.webp" alt="" width="56" height="56" />
             <svg id="iconPlay" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 5.2v13.6c0 .8.9 1.3 1.6.9l10-6.8c.6-.4.6-1.4 0-1.8l-10-6.8c-.7-.4-1.6.1-1.6.9z"/></svg>
-            <span class="buffer-eq" id="bufferEq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
             <svg id="iconPause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false" hidden><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
           </button>
           <div class="player-body">
@@ -189,6 +188,8 @@
               <span class="t" id="tDuration">0:37</span>
             </div>
           </div>
+          <span class="buffer-ui" aria-hidden="true"><span class="loader-dots"><i style="--d:0s"></i><i style="--d:0.18s"></i><i style="--d:0.36s"></i><i style="--d:0.54s"></i><i style="--d:0.72s"></i></span><span class="buffer-txt">buffering</span></span>
+          <span class="buffer-bar" aria-hidden="true"><i></i></span>
           <audio id="track" preload="metadata" loop>
             <source src="/assets/hub/audio-faixa.opus" type='audio/ogg; codecs="opus"' />
             <source src="/assets/hub/audio-faixa.m4a" type="audio/mp4; codecs=&quot;mp4a.40.2&quot;" />
@@ -251,6 +252,6 @@
 
     <p class="copyright scramble-text">© <span id="copyYear">2026</span> pedrofoggiato</p>
 
-    <script src="/bio-teste/bio.js?v=3" defer></script>
+    <script src="/bio-teste/bio.js?v=4" defer></script>
   </body>
 </html>
