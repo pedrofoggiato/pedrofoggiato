@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 13;
+  --bio-v: 14;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -1420,7 +1420,7 @@ body.gyro-on .bg { will-change: transform; }
        Aberto, a stack volta pra origem e os dois painéis ocupam a
        largura toda com as margens da stage. Tudo relativo à largura
        da stack, então vale pra qualquer celular virado. */
-    transform: translateX(calc(30% - 15px));
+    transform: translateX(calc(30% - 32px));
   }
   .stack.is-open { transform: none; }
   .js-failsafe .stack { transform: none; }
@@ -1471,16 +1471,21 @@ body.gyro-on .bg { will-change: transform; }
      conteúdo. O JS a move em X acompanhando tease/arraste/abrir/fechar. */
   .lain-out { display: none; }
   .lain-stage {
+    --lain-w: min(111px, calc(14vw - 16px));
     display: block;
-    position: absolute;
-    left: calc(40% + 76px);
-    right: auto;
-    bottom: -4px;
-    width: min(111px, calc(14vw - 16px));
+    position: fixed;
+    left: auto;
+    /* encostada na extremidade direita: o asset tem 36px transparentes
+       à direita (18,4% de 196px); -0.16 joga só o transparente pra
+       fora e o cabelo encosta a ~2px da borda, fechado e aberto */
+    right: calc(var(--lain-w) * -0.16);
+    bottom: 59px;
+    width: var(--lain-w);
     height: auto;
     aspect-ratio: 196 / 381;
     max-height: 56svh;
     z-index: 0;
+    transform-origin: right center;
     transition: none;
   }
   .lain-stage .lain {
@@ -1503,9 +1508,10 @@ body.gyro-on .bg { will-change: transform; }
        menor empilhado atrás, bordas arredondadas íntegras, igual à
        lógica do portrait (88% da frente). O JS leva a escala a 1
        conforme o painel entra. */
-    transform: translateX(calc(-38.1% + 30px)) scale(0.94);
+    transform: translateX(calc(-109.524% + 64px)) scale(0.94);
     transform-origin: right center;
-    clip-path: inset(0 0 0 calc(100% - 32px));
+    clip-path: none;
+    transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
     margin: 0;
     padding: 16px;
     border-radius: 24px;
@@ -1528,7 +1534,7 @@ body.gyro-on .bg { will-change: transform; }
   .under-card .player,
   .under-card .links,
   .under-card #playerError {
-    opacity: var(--under-reveal, 0);
+    opacity: clamp(0, calc((var(--under-reveal, 0) - 0.25) * 2), 1);
     transform: translateX(calc((1 - var(--under-reveal, 0)) * 14px));
     transition: opacity 0.18s ease, transform 0.18s ease;
   }
@@ -1551,30 +1557,9 @@ body.gyro-on .bg { will-change: transform; }
      fica invisível até o painel entrar (regra acima), então nada de fatia
      cortada. Some conforme --under-reveal sobe e volta só perto do
      fechado, sem reaparecer por cima do conteúdo no meio do fechamento. */
-  .under-card::before {
-    content: "";
-    position: absolute;
-    right: 0;
-    top: 0;
-    bottom: 0;
-    width: 32px;
-    z-index: 3;
-    border-radius: 0 24px 24px 0;
-    border-right: 1px solid rgba(160, 210, 255, 0.5);
-    background:
-      radial-gradient(140% 62% at 0% 50%, rgba(110, 180, 255, 0.34), transparent 62%),
-      linear-gradient(90deg,
-        rgba(26, 47, 251, 0.3),
-        rgba(14, 24, 54, 0.55) 55%,
-        rgba(20, 36, 80, 0.68));
-    box-shadow:
-      inset 16px 0 24px -16px rgba(110, 180, 255, 0.8),
-      inset -12px 0 20px -12px rgba(80, 140, 255, 0.65),
-      inset 0 1px 0 rgba(255, 255, 255, 0.14);
-    opacity: calc(clamp(0, (0.18 - var(--under-reveal, 0)) * 5.555, 1));
-    pointer-events: none;
-    transition: background 0.35s ease, box-shadow 0.35s ease;
-  }
+  /* sem laje pintada: a faixa é o vidro do próprio card de trás
+     (blur igual ao da frente), card completo empilhado atrás */
+  .under-card::before { content: none; }
   /* setinha dupla FORA do segundo card, flutuando no espaço livre à
      direita da fresta (entre a fresta e a Lain), apontando pro lado do
      gesto. Filha da stack, overflow visible: nada corta. Some conforme
@@ -1582,7 +1567,7 @@ body.gyro-on .bg { will-change: transform; }
   .stack::after {
     content: "»";
     position: absolute;
-    left: calc(40% + 38px);
+    left: calc(40% + 82px);
     top: 50%;
     z-index: 4;
     color: var(--cyan);
@@ -1609,7 +1594,7 @@ body.gyro-on .bg { will-change: transform; }
      centrado sob o card visível (centro do card = 22,5% da stack). */
   .stack > .enter-sheet {
     position: absolute;
-    left: 20%;
+    left: calc(20% + 32px);
     bottom: -46px;
     transform: translateX(calc(-50% + var(--tease-x, 0px)));
     opacity: var(--hint-opacity, 1);
@@ -1625,20 +1610,16 @@ body.gyro-on .bg { will-change: transform; }
   .sheet-cta { flex-direction: row; min-height: 36px; padding: 4px 14px; font-size: 12px; }
   /* chevron apontando pro lado E pulando pro lado: a animação do portrait
      (translateY) sobrescrevia o rotate e ele apontava pra baixo */
-  .stack > .enter-sheet .sheet-copy::before { inset: -18px -56px; }
-  .sheet-chev { width: 20px; height: 20px; animation: chevBounceSide 2.45s ease-in-out infinite; }
-  @keyframes chevBounceSide {
-    0%, 52%, 100% { transform: rotate(-90deg) translateY(0); opacity: 0.65; }
-    62% { transform: rotate(-90deg) translateY(7px); opacity: 1; }
-    74% { transform: rotate(-90deg) translateY(2px); opacity: 0.8; }
-    86% { transform: rotate(-90deg) translateY(5px); opacity: 1; }
-  }
+  .stack > .enter-sheet .sheet-copy::before { inset: -26px -44px; }
+  /* um chevron só: a » flutuante na faixa. O do hint duplicava
+     glifo/cor/ritmo longe do painel; hint vira rótulo puro */
+  .sheet-chev { display: none; }
   /* fechar: barrinha VERTICAL na lateral direita do painel aberto,
      acompanhando o gesto pro lado — mesma linguagem da barrinha
      horizontal do portrait (que indica arrastar pra cima), girada. */
   .close-handle {
     left: auto;
-    right: 14%;
+    right: calc(14% - 24px);
     top: 50%;
     bottom: auto;
     translate: 50% -50%;
@@ -1777,4 +1758,9 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
 /* loaderKill excepcionado do reduced-motion */
 @media (prefers-reduced-motion:reduce){
   .loader{animation:loaderKill 0s linear 3.4s forwards!important}
+}
+
+@media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
+  .card,.under-card{-webkit-touch-callout:none}
+  .card a,.card button,.under-card a,.under-card button{touch-action:none;-webkit-user-drag:none}
 }
