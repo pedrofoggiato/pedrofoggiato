@@ -65,6 +65,7 @@ input[type="range"]:focus-visible {
   display: block;
 }
 
+/* vinheta por cima do canvas */
 .bg::before {
   content: "";
   position: absolute;
@@ -93,7 +94,6 @@ input[type="range"]:focus-visible {
   min-height: 100dvh;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
   place-items: center;
   padding: clamp(18px, 4vh, 40px) 16px clamp(22px, 4vh, 40px);
   perspective: 1200px;
@@ -121,10 +121,12 @@ input[type="range"]:focus-visible {
   transition: transform 0.3s ease-out;
 }
 
+/* sem backdrop-filter o card vai opaco */
 @supports not (backdrop-filter: blur(1px)) {
   .card { background: rgba(5, 7, 14, 0.9); }
 }
 
+/* cópia borrada do fundo atrás do card — o js recorta o canvas aqui */
 .card-flux-copy {
   position: absolute;
   inset: -28px;
@@ -351,17 +353,12 @@ h1 {
   overflow-wrap: anywhere;
 }
 
-.track-dash, .track-sub2 { color: var(--sub); font-weight: 600; }
-
 .track-sub {
   margin: 3px 0 0;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 11px;
   color: var(--faint);
 }
-
-.track-sub a { color: #a9bcff; text-decoration: underline; text-underline-offset: 2px; }
-.track-sub a:hover { color: #fff; }
 
 .progress-row {
   margin-top: 9px;
@@ -565,8 +562,6 @@ body.playing .volume-control {
   .icon-btn { width: 40px; height: 40px; }
 }
 
-.gated { position: relative; }
-
 .enter-sheet {
   position: absolute;
 
@@ -591,25 +586,6 @@ body.playing .volume-control {
   user-select: none;
   -webkit-user-select: none;
   overflow: hidden;
-}
-
-.enter-sheet.dragging {
-  transition: none;
-  cursor: grabbing;
-}
-
-.enter-sheet.dismissed {
-  transform: translateY(106%) !important;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.sheet-handle {
-  flex: none;
-  width: 58px;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
 }
 
 .sheet-copy {
@@ -727,11 +703,6 @@ body.playing .volume-control {
   padding-bottom: 0 !important;
   opacity: 0 !important;
   pointer-events: none;
-}
-
-@keyframes gateIn {
-  from { opacity: 0; transform: translateY(12px); filter: blur(5px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
 }
 
 .copyright {
@@ -919,8 +890,6 @@ body.playing .volume-control {
   transition: opacity 0.45s ease, transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.lain-2 { opacity: 0; }
-
 .lain-1 { opacity: 1; }
 
 .stack.peek-lain .lain-1 { opacity: 0; }
@@ -944,8 +913,6 @@ body.playing .volume-control {
   height: 100%;
   width: auto;
   max-width: none;
-
-  filter: none;
 }
 
 body.peek-lain .lain-out {
@@ -955,40 +922,6 @@ body.peek-lain .lain-out {
 
 @media (max-width: 640px) {
   .lain-out { height: 48vh; }
-}
-
-@keyframes lainSwap {
-  0%, 27%, 33%, 49%, 55%, 76%, 82%, 100% { opacity: 0; }
-  28% { opacity: 1; clip-path: inset(8% 0 68% 0); transform: translateX(6px); }
-  30% { opacity: 0.95; clip-path: inset(38% 0 34% 0); transform: translateX(-7px); }
-  32% { opacity: 1; clip-path: inset(66% 0 6% 0); transform: translateX(4px); }
-  50% { opacity: 0.9; clip-path: inset(20% 0 55% 0); transform: translateX(-6px); }
-  52% { opacity: 1; clip-path: inset(58% 0 18% 0); transform: translateX(5px); }
-  54% { opacity: 0.85; clip-path: inset(4% 0 82% 0); transform: translateX(-4px); }
-  77% { opacity: 1; clip-path: inset(44% 0 30% 0); transform: translateX(7px); }
-  79% { opacity: 0.95; clip-path: inset(12% 0 64% 0); transform: translateX(-5px); }
-  81% { opacity: 1; clip-path: inset(0 0 0 0); transform: translateX(2px); }
-}
-
-@keyframes lainJitter {
-  0%, 27%, 33%, 49%, 55%, 76%, 82%, 100% { transform: none; filter: none; }
-  28% { transform: translateX(3px) skewX(-3deg); filter: brightness(1.15); }
-  30% { transform: translateX(-4px); filter: brightness(1.25) contrast(1.15); }
-  32% { transform: translateX(2px) skewX(2deg); filter: brightness(1.1); }
-  50% { transform: translateX(-3px); filter: brightness(1.2); }
-  52% { transform: translateX(4px) skewX(-2deg); filter: brightness(1.3) contrast(1.2); }
-  54% { transform: translateX(-2px); filter: brightness(1.12); }
-  77% { transform: translateX(3px); filter: brightness(1.2); }
-  79% { transform: translateX(-4px) skewX(3deg); filter: brightness(1.25); }
-  81% { transform: translateX(1px); filter: brightness(1.1); }
-}
-
-.ascii-name {
-  display: block;
-  width: min(230px, 100%);
-  height: 64px;
-  margin: 0 auto;
-  overflow: visible;
 }
 
 .typographics {
@@ -1021,10 +954,10 @@ body.peek-lain .lain-out {
   animation: typoFloat 7s ease-in-out infinite alternate;
   text-shadow: -1px 0 rgba(255, 70, 90, 0.5), 1px 0 rgba(70, 190, 255, 0.5);
   transition: opacity 0.5s ease;
+}
 
 /* escondido: os tortinhos somem de vez; só voltam quando revela no clique */
 .typographics:not(.typo-revealed) .typo-floater { opacity: 0; }
-}
 
 .typo-a {
   top: -6px;
@@ -1109,9 +1042,6 @@ body.peek-lain .lain-out {
   opacity: 1;
 }
 
-
-}
-
 .typo-scroll-track span {
   font-size: 8.5px;
   letter-spacing: 0.22em;
@@ -1153,10 +1083,10 @@ body.peek-lain .lain-out {
   .link-btn, .icon-btn, .player { background: rgba(10, 13, 24, 0.92); }
 }
 
+/* aqui mata tudo: o js também checa antes de ligar os loops */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation: none !important;
     transition: none !important;
   }
-  .avatar { animation: none !important; }
 }

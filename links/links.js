@@ -129,16 +129,11 @@
 
       try { localStorage.setItem("pf_audio_playing", String(Date.now())); } catch (e) {}
     });
+    // tocou na outra aba? pausa aqui pra não duplicar a faixa
     window.addEventListener("storage", function (e) {
       if (e.key === "pf_audio_playing" && !audio.paused) audio.pause();
     });
     audio.addEventListener("pause", function () { setPlaying(false); });
-    audio.addEventListener("ended", function () {
-      setPlaying(false);
-      audio.currentTime = 0;
-      seek.value = 0;
-      paintProgress();
-    });
     audio.addEventListener("loadedmetadata", function () {
       seek.max = audio.duration || 35;
       tDuration.textContent = fmt(audio.duration);
@@ -215,23 +210,13 @@
       if (!stackForLain) return;
       stackForLain.classList.toggle("peek-lain", on);
       document.body.classList.toggle("peek-lain", on);
-      var lo = document.getElementById("lainOut");
-      lainStage.classList.remove(on ? "swap-in" : "swap-out");
-      void lainStage.offsetWidth;
-      lainStage.classList.add(on ? "swap-out" : "swap-in");
-      if (!lo) return;
-      if (on) {
-        lo.classList.remove("glitch-out");
-      } else {
-        lo.classList.add("glitch-out");
-        window.setTimeout(function () { lo.classList.remove("glitch-out"); }, 520);
-      }
     }
     var cardClickEl = document.getElementById("card");
     if (cardClickEl) {
       cardClickEl.addEventListener("click", function (e) {
         if (!stackForLain) return;
         if (e.target && e.target.closest && e.target.closest("a, button")) return;
+        // ela é pointer-events:none; o clique vem pelo retângulo dela
         var r = lainStage.getBoundingClientRect();
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
         setPeek(!stackForLain.classList.contains("peek-lain"));
@@ -254,7 +239,7 @@
   }
   if (underCard && sheet && audio) {
 
-    var gated = document.querySelectorAll(".player, .links, .foot");
+    var gated = document.querySelectorAll(".player, .links");
     gated.forEach(function (el) { el.inert = true; });
 
     var PEEK = 132;
@@ -271,6 +256,7 @@
       if (!cardEl) return;
       var ur = underCard.getBoundingClientRect();
       var cr = cardEl.getBoundingClientRect();
+      // os +8px escondem a fresta entre um card e o outro
       var leak = cr.top + 8 - ur.top;
       underCard.style.clipPath = leak > 0 ? "inset(" + leak.toFixed(1) + "px 0px 0px 0px)" : "inset(0px 0px 0px 0px)";
     }
@@ -315,7 +301,6 @@
       if (lainStage) {
         lainStage.classList.remove("dragging");
         setLainShift(currentTuck * 0.35);
-        lainStage.classList.add("glitching");
       }
       sheet.classList.add("prompt-hide");
       tryPlay();
@@ -380,7 +365,6 @@
       window.clearTimeout(teaseTimer);
       gated.forEach(function (el) { el.inert = true; });
       underCard.classList.remove("is-open");
-      underCard.classList.remove("gate-open");
       underCard.classList.remove("dragging");
       if (stackEl) {
         stackEl.classList.remove("is-open");
@@ -389,7 +373,6 @@
       }
       if (lainStage) {
         lainStage.classList.remove("dragging");
-        lainStage.classList.remove("glitching");
         setLainShift(0);
       }
       underCard.style.transform = "translateY(" + (-currentTuck) + "px)";
@@ -397,8 +380,6 @@
       fadeOutThenPause();
       sheet.style.maxHeight = sheet.scrollHeight + "px";
       sheet.classList.remove("prompt-hide");
-      sheet.style.opacity = "";
-      sheet.style.transform = "";
       window.setTimeout(function () { sheet.style.maxHeight = ""; }, 620);
       scheduleTease();
     }
@@ -618,6 +599,7 @@
   var fluxCanvas = document.getElementById("fluxBg");
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
   if (fluxCanvas) {
+    // preserveDrawingBuffer: sem ele não dá pra copiar esse canvas depois
     var fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true });
     if (fgl) {
       var FVS = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }";
@@ -688,8 +670,6 @@
 
       var fMouseX = 0.5, fMouseY = 0.5, fSwirlX = 0.5, fSwirlY = 0.5, fSwirlT0 = -10;
       var copyCtx = cardCopyCanvas ? cardCopyCanvas.getContext("2d") : null;
-      var underCopyCanvas = document.getElementById("underFluxCopy");
-      var underCopyCtx = underCopyCanvas ? underCopyCanvas.getContext("2d") : null;
       var btnCopies = [];
       document.querySelectorAll(".btn-flux-copy").forEach(function (cv) {
         btnCopies.push({ canvas: cv, ctx2: cv.getContext("2d"), btn: cv.parentNode });
@@ -726,6 +706,7 @@
         ctx2.drawImage(fluxCanvas, sx, sy, sw, sh, 0, 0, canvasEl.width, canvasEl.height);
       }
       function drawCopy() {
+        // mesmo fundo recortado atrás do card; o blur é do css
         drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
         btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
       }
