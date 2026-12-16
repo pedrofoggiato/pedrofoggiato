@@ -817,7 +817,6 @@
         lainStage.classList.remove("dragging");
         setLainShift(currentTuck * 0.35);
       }
-      if (window.__bioGyroAsk) window.__bioGyroAsk();
       sheet.classList.add("prompt-hide");
       sheet.inert = true;
       document.body.classList.add("player-open");
@@ -1421,9 +1420,9 @@
 
   /* giroscópio (só bio-teste): inclinação sutil do card + parallax leve do
      fundo, só transform — nenhum blur recalculado por movimento.
-     Android: DeviceOrientationEvent direto, sem permissão. iOS 13+:
-     requestPermission() dentro do gesto de abrir (openCard chama
-     __bioGyroAsk); negou ou não suporta, a página segue igual.
+     Android: DeviceOrientationEvent direto, sem permissão. iPhone/iOS:
+     decisão do Pedro — nem pede permissão nem ativa, pra não aparecer o
+     aviso nativo; a página funciona igual, só sem inclinar.
      Primeira leitura vira o neutro, lerp amacia, amplitude contida,
      pausa durante o arrasto e desliga com prefers-reduced-motion. */
   (function initGyro() {
@@ -1476,16 +1475,10 @@
       window.addEventListener("deviceorientation", onOrient, { passive: true });
       window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; });
     }
-    if (typeof DeviceOrientationEvent.requestPermission === "function") {
-      var asked = false;
-      window.__bioGyroAsk = function () {
-        if (asked || attached) return;
-        asked = true;
-        DeviceOrientationEvent.requestPermission().then(function (res) {
-          if (res === "granted") attachGyro();
-        }).catch(function () {});
-      };
-    } else {
+    var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    // iOS pede permissão nativa: fora. Só ativa onde não pede (Android etc.)
+    if (!isIOS && typeof DeviceOrientationEvent.requestPermission !== "function") {
       attachGyro();
     }
   })();
