@@ -819,6 +819,19 @@
 
       underCard.style.marginBottom = (-tuck) + "px";
     }
+    /* landscape: o enter-sheet (hint "arraste pro lado") sai de dentro do
+       painel escondido e vira filho da stack — dentro do painel, o
+       clip-path que o esconde cortava o hint junto e ele não aparecia.
+       Portrait: volta pra dentro do under-card, como sempre foi. */
+    function syncSheetHome() {
+      if (!sheet || !stackEl) return;
+      if (isLandscape()) {
+        if (sheet.parentNode !== stackEl) stackEl.appendChild(sheet);
+      } else if (sheet.parentNode !== underCard) {
+        underCard.appendChild(sheet);
+      }
+    }
+    syncSheetHome();
     applyTuck();
     syncHint();
     function placeHandle() {
@@ -828,6 +841,7 @@
       if (opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheet.offsetHeight - 10) + "px";
     }
     window.addEventListener("resize", function () {
+      syncSheetHome();
       syncHint();
       if (opened) {
         // girou com o painel aberto: reposiciona no eixo certo
@@ -1319,10 +1333,30 @@
       });
     }
     applyTypoState();
+    if (window.matchMedia("(min-width: 821px)").addEventListener) {
+      window.matchMedia("(min-width: 821px)").addEventListener("change", applyTypoState);
+    }
+    /* mobile: só revela com toque específico no canto inferior esquerdo —
+       toque curto, parado, dentro da zoninha do canto. Sem isso, qualquer
+       toque/arraste que terminasse na área (220x175, meia altura do
+       landscape) ligava o easter egg como se já tivesse clicado. */
+    var typoDown = null;
+    document.addEventListener("pointerdown", function (e) {
+      typoDown = { x: e.clientX, y: e.clientY, t: performance.now() };
+    }, true);
     document.addEventListener("click", function (e) {
       if (e.target && e.target.closest && e.target.closest("a, button")) return;
       var r = typoZone.getBoundingClientRect();
-      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+      if (window.matchMedia("(pointer: coarse)").matches) {
+        var inCorner = e.clientX >= r.left - 6 && e.clientX <= r.left + 150 &&
+          e.clientY >= r.bottom - 96 && e.clientY <= r.bottom + 6;
+        if (!inCorner) return;
+        if (!typoDown) return;
+        var moved = Math.hypot(e.clientX - typoDown.x, e.clientY - typoDown.y);
+        if (moved > 12 || performance.now() - typoDown.t > 600) return;
+      } else if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+        return;
+      }
       typoRevealed = !typoRevealed;
       applyTypoState();
     });

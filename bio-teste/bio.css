@@ -1190,6 +1190,18 @@ body.peek-lain .lain-out {
 
 .typo-rotator.typo-flip { animation: typoFlip 0.5s ease both; }
 
+/* mobile (pointer coarse, inclui landscape largo que cai na regra de
+   desktop acima): o easter egg NÃO aparece sozinho. Sem revelar, nada
+   legível — rotator, hex e lista somem; só o toque específico no canto
+   inferior esquerdo revela (o JS exige toque curto e parado ali). */
+@media (pointer: coarse) {
+  .typographics { transition: opacity 0.5s ease; }
+  .typographics:not(.typo-revealed) .typo-rotator,
+  .typographics:not(.typo-revealed) .typo-hex,
+  .typographics:not(.typo-revealed) .typo-scroll { opacity: 0; }
+  .typo-rotator, .typo-hex, .typo-scroll { transition: opacity 0.5s ease; }
+}
+
 .typo-scroll {
   position: absolute;
   left: 10px;
@@ -1481,16 +1493,58 @@ body.gyro-on .bg { will-change: transform; }
   .link-btn { min-height: 42px; padding: 6px 14px; gap: 10px; font-size: 14px; border-radius: 14px; }
   .link-btn .ic { width: 20px; height: 20px; }
   .link-btn .ic svg { width: 19px; height: 19px; }
-  /* hint embaixo do card fechado, apontando pro lado. O enter-sheet mora
-     dentro do painel escondido (deslocado pra trás do card), então o left
-     compensa esse deslocamento pra centrar sob o card visível:
-     centro do card = 22,5% da stack; borda esquerda visual do painel
-     escondido = 30px - 8% da stack; diferença sobre a largura dele (53%). */
-  .under-card .enter-sheet {
+  /* fresta do painel escondido com acabamento de convite, mesma linguagem
+     do portrait (onde vaza o "biografia" + hint): em vez da fatia cortada
+     do painel (conteúdo fatiado na borda), uma faixa de vidro limpa na
+     borda direita com chevron apontando pro lado do gesto. Some ao abrir
+     ou arrastar, quando o painel de verdade entra. */
+  .under-card::after {
+    content: "»";
     position: absolute;
-    left: calc(57.5% - 56px);
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 34px;
+    z-index: 3;
+    display: grid;
+    place-items: center;
+    border-radius: 0 24px 24px 0;
+    border-left: 1px solid rgba(140, 175, 255, 0.4);
+    background: linear-gradient(90deg,
+      rgba(10, 16, 34, 0.25),
+      rgba(18, 30, 60, 0.62) 45%,
+      rgba(26, 42, 80, 0.72));
+    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1), -14px 0 24px rgba(0, 0, 0, 0.35);
+    color: var(--cyan);
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -5px;
+    padding-right: 5px;
+    text-shadow: 0 0 8px rgba(110, 231, 255, 0.55);
+    pointer-events: none;
+    transition: opacity 0.35s ease;
+    animation: frestaNudge 2.45s ease-in-out infinite;
+  }
+  .under-card.is-open::after,
+  .under-card.dragging::after { opacity: 0; animation: none; }
+  @keyframes frestaNudge {
+    0%, 52%, 100% { text-indent: 0; }
+    62% { text-indent: 5px; }
+    74% { text-indent: 1px; }
+    86% { text-indent: 4px; }
+  }
+  /* hint embaixo do card fechado, apontando pro lado — mesmo incentivo do
+     portrait. O JS move o enter-sheet pra fora do painel escondido no
+     landscape: dentro dele, o clip-path que esconde o painel cortava o
+     hint junto (por isso não aparecia). Aqui ele é filho da stack,
+     centrado sob o card visível (centro do card = 22,5% da stack). */
+  .stack > .enter-sheet {
+    position: absolute;
+    left: 22.5%;
     bottom: -46px;
     transform: translateX(-50%);
+    z-index: 4;
     width: max-content;
     margin: 0;
     padding: 0;
@@ -1499,9 +1553,32 @@ body.gyro-on .bg { will-change: transform; }
   .hint-down { display: none; }
   .hint-side { display: inline; }
   .sheet-cta { flex-direction: row; min-height: 36px; padding: 4px 14px; font-size: 12px; }
-  .sheet-chev { width: 18px; height: 18px; transform: rotate(-90deg); }
-  /* fechar: barrinha embaixo do painel direito, arraste pro lado de volta */
-  .close-handle { left: 73.5%; top: auto; bottom: -14px; padding: 18px 48px; }
+  /* chevron apontando pro lado E pulando pro lado: a animação do portrait
+     (translateY) sobrescrevia o rotate e ele apontava pra baixo */
+  .sheet-chev { width: 18px; height: 18px; animation: chevBounceSide 2.45s ease-in-out infinite; }
+  @keyframes chevBounceSide {
+    0%, 52%, 100% { transform: rotate(-90deg) translateY(0); opacity: 0.65; }
+    62% { transform: rotate(-90deg) translateY(7px); opacity: 1; }
+    74% { transform: rotate(-90deg) translateY(2px); opacity: 0.8; }
+    86% { transform: rotate(-90deg) translateY(5px); opacity: 1; }
+  }
+  /* fechar: barrinha VERTICAL na lateral direita do painel aberto,
+     acompanhando o gesto pro lado — mesma linguagem da barrinha
+     horizontal do portrait (que indica arrastar pra cima), girada. */
+  .close-handle {
+    left: auto;
+    right: 0;
+    top: 50%;
+    bottom: auto;
+    translate: 50% -50%;
+    transform: none;
+    padding: 48px 18px;
+    min-height: 0;
+  }
+  .stack.is-open .close-handle { transform: none; }
+  .close-dash { width: 6px; height: 56px; }
+  .close-handle:hover .close-dash,
+  .close-handle:active .close-dash { transform: scaleY(1.2); }
   .copyright { bottom: 7px; font-size: 9.5px; }
 }
 
