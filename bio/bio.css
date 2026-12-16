@@ -787,6 +787,10 @@ body.playing .volume-control {
 .under-card.dragging { transition: none; cursor: grabbing; }
 .under-card.is-open { touch-action: none; cursor: default; }
 
+/* durante o arrasto o fundo descansa: sem blur nem re-raster das cópias */
+body.dragging .card { -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.dragging .card-flux-copy, body.dragging .btn-flux-copy { filter: none; }
+
 .under-card .enter-sheet {
   position: static;
   left: auto;

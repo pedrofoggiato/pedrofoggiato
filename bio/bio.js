@@ -25,16 +25,31 @@
   var lFlux = false;
   var lAvatar = false;
   var lAudio = false;
+  var opusDropped = false;
+  var audioWarm = false;
+  // um dono só pro download: nunca recarrega por cima de play pendente ou playback
+  function ensureLoaded() {
+    var a = document.getElementById("track");
+    if (!a || audioWarm) return;
+    if (a.networkState !== 3 && a.readyState > 0) { audioWarm = true; return; }
+    if (typeof playPending !== "undefined" && playPending) return;
+    if (!a.paused) return;
+    audioWarm = true;
+    try { a.load(); } catch (e) {}
+  }
   function hideLoader() {
     if (loaderGone || !loaderEl) return;
     loaderGone = true;
+    // trava do arrasto por 1,5s a partir daqui: cobre o fade do loader
+    dragLockUntil = performance.now() + 1500;
     var waitMs = reduceMotion ? 0 : Math.max(0, 400 - (performance.now() - loaderT0));
-    window.setTimeout(function () {
+    function applyDone() {
+      // arrasto em andamento termina antes de revelar
+      if (startY !== null || cStartY !== null) { window.setTimeout(applyDone, 100); return; }
       loaderEl.classList.add("done");
-      // trava do arrasto por 1,5s após o loader: tempo de sobra pro buffer assentar
-      dragLockUntil = performance.now() + 1500;
       window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 650);
-    }, waitMs);
+    }
+    window.setTimeout(applyDone, waitMs);
   }
   function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar && lAudio) hideLoader(); }
   function loaderFluxDone() {
@@ -63,19 +78,33 @@
     if (!document.getElementById("fluxBg")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
     // áudio também é gate: baixa junto com o loader e só libera com buffer folgado
-    function setAudio() { if (lAudio) return; lAudio = true; loaderCheck(); }
     var a0 = document.getElementById("track");
+    function setAudio() {
+      if (lAudio) return;
+      lAudio = true;
+      if (a0) {
+        a0.removeEventListener("canplay", checkAudioBuf);
+        a0.removeEventListener("timeupdate", checkAudioBuf);
+        a0.removeEventListener("progress", checkAudioBuf);
+      }
+      loaderCheck();
+    }
     if (a0) {
-      try { a0.load(); } catch (e) {}
-      var checkAudioBuf = function () {
+      // gate de codec ANTES de qualquer download: sem suporte a ogg/opus, nem busca
+      var preOpus = a0.querySelector('source[src$=".opus"]');
+      if (preOpus && a0.canPlayType('audio/ogg; codecs="opus"') === "") {
+        preOpus.remove();
+        opusDropped = true;
+      }
+      ensureLoaded();
+      function checkAudioBuf() {
         try {
+          if (opusDropped && a0.currentSrc && a0.currentSrc.indexOf(".opus") > -1) return;
           var bufEnd = 0;
           if (a0.buffered && a0.buffered.length) bufEnd = a0.buffered.end(a0.buffered.length - 1);
-          if (a0.readyState >= 3 && bufEnd >= 6) setAudio();
-        } catch (e) {
-          setAudio();
-        }
-      };
+          if (a0.readyState >= 3 && bufEnd - (a0.currentTime || 0) >= 6) setAudio();
+        } catch (e) {}
+      }
       a0.addEventListener("canplay", checkAudioBuf);
       a0.addEventListener("timeupdate", checkAudioBuf);
       a0.addEventListener("progress", checkAudioBuf);
@@ -198,6 +227,8 @@
   }
   function finishFadeNow() {
     if (!audio || fadeTarget === null) return;
+    // fade-in escondido só congela (sem salto de volume); fade-out conclui e pausa
+    if (!fadeIsOut) { cancelFade(false); return; }
     if (fadeRaf) cancelAnimationFrame(fadeRaf);
     fadeRaf = null;
     fadeGen++;
@@ -221,6 +252,15 @@
     fadeTarget = target;
     fadeOnDone = onDone || null;
     fadeIsOut = !!isOut;
+    if (document.hidden) {
+      // rAF não roda escondido: aplica o alvo na hora em vez de congelar no 0
+      audio.volume = target;
+      fadeTarget = null;
+      fadeOnDone = null;
+      fadeIsOut = false;
+      if (isOut && onDone) onDone();
+      return;
+    }
     function step(now) {
       if (gen !== fadeGen) return;
       var p = Math.min(1, (now - t0) / durMs);
@@ -237,113 +277,62 @@
     }
     fadeRaf = requestAnimationFrame(step);
   }
-  function fixVolumeFloor() {
-    if (userVolume > 0) return;
-    userVolume = 0.85;
-    if (volRange) {
-      volRange.value = "85";
-      volRange.style.setProperty("--fill", "85%");
-      if (volumeRow) volumeRow.classList.remove("muted");
-    }
-  }
   function fadeIn() {
-    fixVolumeFloor();
+    if (audio) audio.volume = 0;
     startFade(userVolume, 1200, null, false);
   }
   function fadeOutThenPause() {
     wantPlay = false;
-    if (!audio || audio.paused) return;
+    if (playerEl) playerEl.classList.remove("tap-hint");
+    if (!audio || audio.paused) { invalidatePlay(); return; }
     startFade(0, 750, function () { audio.pause(); }, true);
   }
   var playPending = false;
   var wantPlay = false;
+  var wantPlayUntil = 0;
   var playGen = 0;
   var playTimeout = null;
   var audioUnlocked = false;
-  var audioUnlocking = false;
   var codecFallbackTried = false;
   var opusSrcEl = null;
 
-  function fallbackFromOpus(reason) {
-    if (codecFallbackTried || !opusSrcEl || !audio) return;
-    codecFallbackTried = true;
-    dbg("fallback opus->aac/mp3 (" + reason + ")");
+  function armWantPlay() {
+    wantPlay = true;
+    wantPlayUntil = performance.now() + 6000;
+  }
+  function invalidatePlay() {
     playGen++;
     playPending = false;
     if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
-    opusSrcEl.remove();
-    opusSrcEl = null;
-    try { audio.load(); } catch (e) {}
+  }
+
+  function fallbackFromOpus(reason) {
+    if (codecFallbackTried || !audio) return false;
+    var srcEl = opusSrcEl || audio.querySelector('source[src$=".opus"]');
+    var cur = audio.currentSrc || "";
+    codecFallbackTried = true;
+    dbg("fallback opus->aac/mp3 (" + reason + ") cur=" + cur.split("/").pop());
+    invalidatePlay();
+    cancelFade(false);
+    if (srcEl) srcEl.remove();
+    if (opusSrcEl === srcEl) opusSrcEl = null;
+    // só recarrega se o recurso corrente ainda é o opus; se o UA já avançou, não briga com ele
+    if (cur.indexOf(".opus") > -1) {
+      try { audio.load(); } catch (e) {}
+    }
+    return true;
   }
 
   if (audio) {
-    // opus só entra se o navegador confirmar suporte forte; senão aac/mp3 direto
-    opusSrcEl = audio.querySelector('source[type^="audio/ogg"]');
-    if (opusSrcEl && audio.canPlayType('audio/ogg; codecs="opus"') !== "probably") {
-      opusSrcEl.remove();
-      opusSrcEl = null;
-    }
+    // gate de codec já rodou no loader (antes de qualquer download); aqui só o fallback
+    opusSrcEl = audio.querySelector('source[src$=".opus"]');
     if (opusSrcEl) {
       opusSrcEl.addEventListener("error", function () { fallbackFromOpus("source error"); });
     }
-    // download começa no primeiro toque ou, no máximo, em idle após o load
-    var audioWarm = false;
-    function warmAudio() {
-      if (audioWarm) return;
-      audioWarm = true;
-      try { audio.load(); } catch (e) {}
-    }
+    function warmAudio() { ensureLoaded(); }
     document.addEventListener("pointerdown", warmAudio);
     document.addEventListener("touchstart", warmAudio, { passive: true });
     window.addEventListener("load", function () { window.setTimeout(warmAudio, 800); });
-
-    // destrava o elemento no primeiro gesto de verdade (pointerup/touchend/click):
-    // play mudo do próprio elemento; se a intenção for tocar, desmuta e continua
-    function unlockAudio() {
-      if (audioUnlocked || audioUnlocking) return;
-      audioUnlocking = true;
-      var wasMuted = audio.muted;
-      var wasVol = audio.volume;
-      audio.muted = true;
-      audio.volume = 0;
-      var pr = null;
-      try { pr = audio.play(); } catch (e) {
-        audioUnlocking = false;
-        audio.muted = wasMuted;
-        audio.volume = wasVol;
-        dbg("unlock sync throw");
-        return;
-      }
-      if (!pr || typeof pr.then !== "function") {
-        audioUnlocking = false;
-        audio.muted = wasMuted;
-        audio.volume = wasVol;
-        return;
-      }
-      pr.then(function () {
-        audioUnlocking = false;
-        audioUnlocked = true;
-        dbg("unlock ok");
-        if (wantPlay && opened && !audio.paused) {
-          audio.muted = wasMuted;
-          setPlaying(true);
-          fadeIn();
-          try { localStorage.setItem("pf_audio_playing", String(Date.now())); } catch (e) {}
-        } else {
-          audio.pause();
-          audio.muted = wasMuted;
-          audio.volume = wasVol;
-        }
-      }, function (err) {
-        audioUnlocking = false;
-        audio.muted = wasMuted;
-        audio.volume = wasVol;
-        dbg("unlock rejected " + (err && err.name));
-      });
-    }
-    ["pointerup", "touchend", "click", "keydown"].forEach(function (t) {
-      window.addEventListener(t, unlockAudio, { capture: true, passive: true });
-    });
 
     if (dbgOn) {
       dbg("ctx ua=" + navigator.userAgent.slice(0, 90));
@@ -356,36 +345,54 @@
     playPending = false;
     if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
     setLoading(false);
+    if (!audio.paused) { audioUnlocked = true; return; }
     if (fromButton) setPlaying(false);
     var name = err && err.name ? err.name : "unknown";
     dbg("play rejected " + name + " rs=" + audio.readyState);
-    if (opened && (name === "NotAllowedError" || name === "AbortError")) {
+    if (!opened) return;
+    if (name === "NotAllowedError" || name === "AbortError") {
       // navegador barrou ou interrompeu: convida o toque no play (já está bufferizado)
       if (playerEl) playerEl.classList.add("tap-hint");
-    } else if (name !== "AbortError") {
+    } else {
       errorBox.hidden = false;
     }
   }
 
-  function attemptPlay(fromButton) {
+  function attemptPlay(fromButton, isGesture) {
     if (!audio) return;
-    dbg("play attempt paused=" + audio.paused + " rs=" + audio.readyState + " net=" + audio.networkState);
+    var gestureNow = !!isGesture || (navigator.userActivation && navigator.userActivation.isActive);
+    dbg("play attempt paused=" + audio.paused + " rs=" + audio.readyState + " net=" + audio.networkState + " gest=" + gestureNow);
     if (!audio.paused) {
-      // reabrindo durante o fade-out: cancela o pause agendado e segue tocando
-      wantPlay = true;
-      if (fadeIsOut) cancelFade(true);
+      // já tocando (ex.: reabrindo durante o fade-out): retoma o volume sem reiniciar
+      armWantPlay();
+      if (fadeIsOut) {
+        cancelFade(false);
+        startFade(userVolume, 600, null, false);
+      }
+      if (playerEl) playerEl.classList.remove("tap-hint");
       return;
     }
     if (playPending) return;
-    wantPlay = true;
+    armWantPlay();
+    if (!gestureNow && !audioUnlocked) {
+      // sem gesto e elemento travado: chamar play() só rejeita; convida o toque
+      setLoading(false);
+      if (opened && playerEl) playerEl.classList.add("tap-hint");
+      dbg("play blocked: no gesture");
+      return;
+    }
     errorBox.hidden = true;
     if (playerEl) playerEl.classList.remove("tap-hint");
+    audio.volume = 0;
     setLoading(true);
     playPending = true;
     var gen = ++playGen;
+    if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
     playTimeout = window.setTimeout(function () {
-      if (gen !== playGen || !playPending) return;
+      if (gen !== playGen) return;
+      playGen++;
       playPending = false;
+      playTimeout = null;
       setLoading(false);
       dbg("play timeout 4s rs=" + audio.readyState);
       if (opened && wantPlay && audio.paused && playerEl) playerEl.classList.add("tap-hint");
@@ -395,34 +402,44 @@
       handlePlayError(gen, err, fromButton);
       return;
     }
+    if (gestureNow) audioUnlocked = true;
     if (!pr || typeof pr.then !== "function") {
-      // Safari/WebView antiga: sem promise; eventos play/pause decidem
+      // Safari/WebView antiga: sem promise; timeout acima e eventos decidem
       playPending = false;
-      if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
       return;
     }
     pr.then(function () {
       if (gen !== playGen) return;
       playPending = false;
       if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
+      if (playerEl) playerEl.classList.remove("tap-hint");
+      setLoading(false);
     }, function (err) {
       handlePlayError(gen, err, fromButton);
     });
   }
 
-  function tryPlay() { attemptPlay(false); }
+  function tryPlay() { attemptPlay(false, false); }
 
   if (audio && playBtn) {
     playBtn.addEventListener("click", function () {
+      if (audio.paused && playPending) {
+        // tocar durante o carregamento cancela a tentativa em vez de ignorar
+        invalidatePlay();
+        wantPlay = false;
+        setLoading(false);
+        try { audio.pause(); } catch (e) {}
+        return;
+      }
       if (audio.paused) {
-        attemptPlay(true);
+        attemptPlay(true, true);
       } else {
         fadeOutThenPause();
       }
     });
 
     audio.addEventListener("playing", function () {
-      if (audioUnlocking) return;
+      audioUnlocked = true;
       playPending = false;
       if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
       setLoading(false);
@@ -430,12 +447,18 @@
       dbg("playing vol=" + audio.volume.toFixed(2));
     });
     audio.addEventListener("play", function () {
-      if (audioUnlocking) return;
-      // ligou depois de fechar? desliga na hora, mas o download continua vivo
-      if (!opened) { audio.pause(); return; }
+      dbg("play ev");
+      // ligou sem intenção (fechado ou pause intencional): desliga na hora, mas o download continua vivo
+      if (!opened || !wantPlay) {
+        invalidatePlay();
+        cancelFade(false);
+        if (audio) { audio.volume = 0; audio.pause(); }
+        return;
+      }
+      var wasPlayingUI = document.body.classList.contains("playing");
       setPlaying(true);
-
-      fixVolumeFloor();
+      audioUnlocked = true;
+      if (!fadeIsOut && fadeRaf && wasPlayingUI) return;
       audio.volume = 0;
       fadeIn();
 
@@ -446,13 +469,14 @@
       if (e.key === "pf_audio_playing" && !audio.paused) {
         wantPlay = false;
         cancelFade(false);
+        audio.volume = 0;
         audio.pause();
       }
     });
     audio.addEventListener("pause", function () {
-      playGen++;
-      playPending = false;
-      if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; }
+      cancelFade(false);
+      invalidatePlay();
+      wantPlay = false;
       setLoading(false);
       setPlaying(false);
       dbg("pause ev");
@@ -465,26 +489,39 @@
     // baixou depois do arraste? toca sem precisar arrastar de novo
     audio.addEventListener("canplay", function () {
       dbg("canplay");
-      if (wantPlay && opened && audio.paused) tryPlay();
+      if (wantPlay && performance.now() < wantPlayUntil && opened && audio.paused) attemptPlay(false, false);
     });
     audio.addEventListener("timeupdate", paintProgress);
     audio.addEventListener("error", function () {
       dbg("audio error code=" + (audio.error && audio.error.code) + " src=" + (audio.currentSrc || "").split("/").pop());
       // erro no elemento com opus de origem: mesma troca de fonte do erro de <source>
-      if (audio.currentSrc && audio.currentSrc.indexOf(".opus") > -1 && !codecFallbackTried) {
-        fallbackFromOpus("element error");
-        return;
-      }
-      playPending = false;
+      if (audio.currentSrc && audio.currentSrc.indexOf(".opus") > -1 && fallbackFromOpus("element error")) return;
+      invalidatePlay();
+      wantPlay = false;
       setLoading(false);
       setPlaying(false);
       errorBox.hidden = false;
     });
 
-    seek.addEventListener("input", function () {
-      var dur = audio.duration || 0;
-      if (dur > 0) audio.currentTime = Number(seek.value);
+    var seekLastSet = 0;
+    var seekPendingTimer = null;
+    function applySeek() {
+      seekLastSet = performance.now();
+      seekPendingTimer = null;
+      if (audio.duration > 0) { try { audio.currentTime = Number(seek.value); } catch (e) {} }
       paintProgress();
+    }
+    seek.addEventListener("input", function () {
+      if (performance.now() - seekLastSet > 150) {
+        applySeek();
+      } else {
+        if (seekPendingTimer) window.clearTimeout(seekPendingTimer);
+        seekPendingTimer = window.setTimeout(applySeek, 150);
+      }
+    });
+    seek.addEventListener("change", function () {
+      if (seekPendingTimer) { window.clearTimeout(seekPendingTimer); seekPendingTimer = null; }
+      applySeek();
     });
 
     paintProgress();
@@ -499,8 +536,8 @@
       paintVol();
       volRange.addEventListener("input", function () {
         userVolume = Number(volRange.value) / 100;
-        // mexer no volume durante um fade-out cancela o pause agendado (intenção de continuar ouvindo)
-        if (cancelFade(false)) wantPlay = true;
+        // volume zero não cancela o fade-out; maior que zero cancela e continua ouvindo
+        if (userVolume > 0 && cancelFade(false)) armWantPlay();
         audio.volume = userVolume;
         paintVol();
       });
@@ -645,11 +682,13 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyTuck);
 
     function openCard(skipPlay) {
+      if (skipPlay !== true) skipPlay = false;
       if (opened) {
         // click do enterBtn chegando depois do arraste vira retry em gesto forte
-        if (!skipPlay && audio && audio.paused && wantPlay) attemptPlay(false);
+        if (!skipPlay && audio && audio.paused && wantPlay) attemptPlay(false, true);
         return;
       }
+      if (performance.now() < dragLockUntil) return;
       opened = true;
       openedAt = performance.now();
       window.clearTimeout(teaseTimer);
@@ -673,10 +712,9 @@
         setLainShift(currentTuck * 0.35);
       }
       sheet.classList.add("prompt-hide");
-      if (!skipPlay) {
-        tryPlay();
-        window.setTimeout(function () { if (opened && audio.paused) tryPlay(); }, 400);
-      }
+      if (!skipPlay) attemptPlay(false, true);
+      var oAt = openedAt;
+      window.setTimeout(function () { if (opened && openedAt === oAt && audio.paused && wantPlay) attemptPlay(false, false); }, 400);
     }
 
     var startY = null;
@@ -684,6 +722,7 @@
     var grabBase = 0;
     var teaseOffset = 0;
     var teaseTimer = null;
+    var teaseRaf = null;
     var dragLeak0 = 0;
     var openPid = null;
 
@@ -704,6 +743,8 @@
       if (!ok && cardR) ok = e.clientY >= cardR.bottom - 150 && inRect(e.clientX, e.clientY, cardR, 0, 40, 24);
       if (!ok) return;
       window.clearTimeout(teaseTimer);
+      if (teaseRaf) { cancelAnimationFrame(teaseRaf); teaseRaf = null; }
+      document.body.classList.add("dragging");
       grabBase = teaseOffset;
       teaseOffset = 0;
       startY = e.clientY;
@@ -714,36 +755,49 @@
       if (stackEl) stackEl.classList.add("dragging");
       if (lainStage) lainStage.classList.add("dragging");
     });
-    window.addEventListener("pointermove", function (e) {
-      if (startY === null || opened) return;
-      if (openPid !== null && e.pointerId !== openPid) return;
-      dragDy = Math.max(0, e.clientY - startY);
+    var dragPendingY = null;
+    var dragRafId = null;
+    function applyOpenDrag() {
+      dragRafId = null;
+      if (startY === null || opened || dragPendingY === null) return;
+      dragDy = Math.max(0, dragPendingY - startY);
       underCard.style.transform = "translateY(" + (-currentTuck + grabBase + dragDy) + "px)";
       if (stackEl) stackEl.style.transform = "translateY(" + (-dragDy / 2) + "px)";
       // clip pela base medida no toque: nada de reler layout a cada frame
       setClip(dragLeak0 - dragDy);
       setLainShift(dragDy * 0.35);
+    }
+    window.addEventListener("pointermove", function (e) {
+      if (startY === null || opened) return;
+      if (openPid !== null && e.pointerId !== openPid) return;
+      dragPendingY = e.clientY;
+      if (!dragRafId) dragRafId = requestAnimationFrame(applyOpenDrag);
     }, { passive: true });
     function endDrag(e) {
       if (startY === null) return;
       if (openPid !== null && e && e.pointerId !== openPid) return;
+      if (dragPendingY !== null) dragDy = Math.max(0, dragPendingY - startY);
+      if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = null; }
+      dragPendingY = null;
       var wasDrag = dragDy;
       var cancelled = !!(e && e.type === "pointercancel");
+      var lockedNow = performance.now() < dragLockUntil;
       startY = null;
       openPid = null;
       dragDy = 0;
       grabBase = 0;
+      document.body.classList.remove("dragging");
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
       if (lainStage) lainStage.classList.remove("dragging");
-      dbg("endDrag dy=" + Math.round(wasDrag) + " cancel=" + cancelled);
-      if (wasDrag > 60) {
+      dbg("endDrag dy=" + Math.round(wasDrag) + " cancel=" + cancelled + " lock=" + lockedNow);
+      if (wasDrag > 60 && !lockedNow) {
         if (cancelled) {
           // gesto roubado pelo navegador não conta pra mídia: abre e arma a intenção pro próximo toque
-          wantPlay = true;
+          armWantPlay();
           openCard(true);
         } else {
-          openCard();
+          openCard(false);
         }
       } else {
         if (stackEl) stackEl.style.transform = "";
@@ -753,21 +807,28 @@
     }
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
-    if (enterBtn) enterBtn.addEventListener("click", openCard);
+    if (enterBtn) enterBtn.addEventListener("click", function () { openCard(false); });
 
     // qualquer toque com o card aberto retenta o play que o navegador barrou,
-    // menos na capa (o click dela é o dono do toggle) e no handle (o click dele fecha)
-    document.addEventListener("pointerdown", function (e) {
-      if (!opened || !audio.paused || !wantPlay) return;
+    // menos nos controles donos do gesto (capa, handle, volume, seek, links)
+    var retryExcluded = function (e) {
       var t = e.target;
-      if (t && t.closest && t.closest("#playBtn, #closeHandle")) return;
-      tryPlay();
+      return t && t.closest && t.closest("#playBtn, #closeHandle, #volBtn, #volRange, #seek, a");
+    };
+    document.addEventListener("pointerdown", function (e) {
+      if (!opened || !audio.paused || !wantPlay || retryExcluded(e)) return;
+      attemptPlay(false, false);
+    });
+    window.addEventListener("pointerup", function (e) {
+      if (!opened || !audio.paused || !wantPlay || retryExcluded(e)) return;
+      attemptPlay(false, true);
     });
 
     var closeHandle = document.getElementById("closeHandle");
     function closeCard() {
       if (!opened) return;
       opened = false;
+      invalidatePlay();
       window.clearTimeout(teaseTimer);
       gated.forEach(function (el) { el.inert = true; });
       underCard.classList.remove("is-open");
@@ -818,33 +879,49 @@
         cPressDownMoved = false;
         cDy = 0;
         closeLeak0 = leakBase();
+        document.body.classList.add("dragging");
         underCard.classList.add("dragging");
         if (stackEl) stackEl.classList.add("dragging");
         if (lainStage) lainStage.classList.add("dragging");
       });
-      window.addEventListener("pointermove", function (e) {
-        if (cStartY === null || !opened) return;
-        if (closePid !== null && e.pointerId !== closePid) return;
-        if (e.clientY - cStartY > 10) cPressDownMoved = true;
-        cDy = Math.min(0, e.clientY - cStartY);
+      var closePendingY = null;
+      var closeRafId = null;
+      function applyCloseDrag() {
+        closeRafId = null;
+        if (cStartY === null || !opened || closePendingY === null) return;
+        cDy = Math.min(0, closePendingY - cStartY);
         underCard.style.transform = "translateY(" + cDy + "px)";
         if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2 - cDy / 2) + "px)";
         setClip(closeLeak0 - cDy);
         setLainShift(currentTuck * 0.35 + cDy * 0.35);
+      }
+      window.addEventListener("pointermove", function (e) {
+        if (cStartY === null || !opened) return;
+        if (closePid !== null && e.pointerId !== closePid) return;
+        if (e.clientY - cStartY > 10) cPressDownMoved = true;
+        closePendingY = e.clientY;
+        if (!closeRafId) closeRafId = requestAnimationFrame(applyCloseDrag);
       }, { passive: true });
       function endCloseDrag(e) {
         if (cStartY === null) return;
         if (closePid !== null && e && e.pointerId !== closePid) return;
+        if (closePendingY !== null) {
+          if (closePendingY - cStartY > 10) cPressDownMoved = true;
+          cDy = Math.min(0, closePendingY - cStartY);
+        }
+        if (closeRafId) { cancelAnimationFrame(closeRafId); closeRafId = null; }
+        closePendingY = null;
         var wasUp = cDy;
         var cancelled = !!(e && e.type === "pointercancel");
         cStartY = null;
         closePid = null;
         cDy = 0;
+        document.body.classList.remove("dragging");
         if (!cancelled && wasUp < -60) {
           closeCard();
         } else {
-          // arrastou pra baixo sobre o handle: o click que vem a seguir não pode fechar o card
-          if (cPressDownMoved) closeSuppressUntil = performance.now() + 400;
+          // arrastou pra baixo (ou foi cancelado) sobre o handle: o click seguinte não pode fechar o card
+          if (cPressDownMoved || cancelled) closeSuppressUntil = performance.now() + 400;
           cPressDownMoved = false;
           underCard.classList.remove("dragging");
           if (stackEl) stackEl.classList.remove("dragging");
@@ -891,9 +968,9 @@
           teaseOffset = 22 * Math.sin(Math.PI * p) * (1 - 0.25 * p);
           underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
           setClip(teaseLeak0 - teaseOffset);
-          window.requestAnimationFrame(step);
+          teaseRaf = window.requestAnimationFrame(step);
         }
-        window.requestAnimationFrame(step);
+        teaseRaf = window.requestAnimationFrame(step);
       }, 1500);
     }
     scheduleTease();
@@ -1150,13 +1227,15 @@
       }
       var lastCopyAt = 0;
       function drawCopy() {
+        // durante o arrasto o fundo descansa: cópia parada não compete com o gesto
+        if (startY !== null || cStartY !== null) return;
         // mobile: recortar as cópias a ~15fps já basta, o borrão esconde o passo
         var nowMs = performance.now();
         if (coarsePointer && nowMs - lastCopyAt < 66) return;
         lastCopyAt = nowMs;
         // mesmo fundo recortado atrás do card; o blur é do css
         drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
-        btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
+        if (opened) btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
       }
       function drawFlux(now) {
         loaderFluxDone();
@@ -1176,8 +1255,11 @@
       } else {
         var fluxLastDraw = 0;
         (function fluxLoop(now) {
-          // mobile: ~30fps já basta pras linhas, metade do custo
-          if (!coarsePointer || now - fluxLastDraw >= 33) {
+          var draggingNow = startY !== null || cStartY !== null;
+          if (draggingNow) {
+            if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
+          } else if (!coarsePointer || now - fluxLastDraw >= 33) {
+            // mobile: ~30fps já basta pras linhas, metade do custo
             fluxLastDraw = now;
             drawFlux(now);
           }
