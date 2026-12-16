@@ -786,16 +786,30 @@
     function setClip(leak) {
       underCard.style.clipPath = leak > 0 ? "inset(" + leak.toFixed(1) + "px 0px 0px 0px)" : "inset(0px 0px 0px 0px)";
     }
-    function clipUnder() {
-      if (isLandscape()) { setClip(0); return; }
+    /* landscape: o painel direito (53%) é mais largo que o esquerdo (45%),
+       então escondido atrás dele vazava pela esquerda do card. O clip
+       esquerdo esconde tudo que está atrás do card e deixa só a fresta
+       intencional à direita; conforme o painel desliza pra fora, o clip
+       relaxa até sumir no aberto. shiftPx = translateX atual do painel. */
+    function landscapeClip(shiftPx) {
+      var cardEl = document.getElementById("card");
+      if (!cardEl) return;
+      var cardRight = cardEl.offsetLeft + cardEl.offsetWidth;
+      var underLeft = underCard.offsetLeft + shiftPx;
+      var clip = Math.max(0, Math.min(underCard.offsetWidth, cardRight - underLeft));
+      underCard.style.clipPath = "inset(0px 0px 0px " + clip.toFixed(1) + "px)";
+    }
+    function clipUnder(shiftPx) {
+      if (isLandscape()) { landscapeClip(shiftPx || 0); return; }
       setClip(leakBase());
     }
     function applyTuck() {
       if (opened) return;
       if (isLandscape()) {
-        underCard.style.transform = "translateX(" + landscapeClosedShift() + "px)";
+        var shift = landscapeClosedShift();
+        underCard.style.transform = "translateX(" + shift + "px)";
         underCard.style.marginBottom = "0px";
-        setClip(0);
+        landscapeClip(shift);
         return;
       }
       var tuck = tuckOffset();
@@ -924,6 +938,7 @@
         var shift = landscapeClosedShift();
         dragDx = Math.min(-shift, Math.max(0, dragPendingX - startX));
         underCard.style.transform = "translateX(" + (shift + dragDx) + "px)";
+        landscapeClip(shift + dragDx);
         return;
       }
       dragDy = Math.max(0, dragPendingY - startY);
@@ -1016,7 +1031,7 @@
       underCard.style.transform = isLandscape()
         ? "translateX(" + landscapeClosedShift() + "px)"
         : "translateY(" + (-currentTuck) + "px)";
-      clipUnder();
+      clipUnder(isLandscape() ? landscapeClosedShift() : 0);
       fadeOutThenPause();
       wantPlay = false;
       setLoading(false);
@@ -1073,6 +1088,7 @@
         if (isLandscape()) {
           cDx = Math.max(landscapeClosedShift(), Math.min(0, closePendingX - cStartX));
           underCard.style.transform = "translateX(" + cDx + "px)";
+          landscapeClip(cDx);
           return;
         }
         cDy = Math.min(0, closePendingY - cStartY);
@@ -1161,6 +1177,7 @@
           teaseOffset = 22 * Math.sin(Math.PI * p) * (1 - 0.25 * p);
           if (isLandscape()) {
             underCard.style.transform = "translateX(" + (landscapeClosedShift() + teaseOffset) + "px)";
+            landscapeClip(landscapeClosedShift() + teaseOffset);
           } else {
             underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
             setClip(teaseLeak0 - teaseOffset);

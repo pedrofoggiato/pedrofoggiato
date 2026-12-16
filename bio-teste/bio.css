@@ -1390,12 +1390,22 @@ body.gyro-on .bg { will-change: transform; }
    O JS posiciona o segundo painel com translateX (fechado = atrás do
    esquerdo + fresta de 30px; aberto = 0); aqui só o layout dos painéis. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .stage { padding: 8px 18px 40px; }
+  /* respiro embaixo pro hint caber dentro da stage (overflow hidden):
+     sem isso o "arraste pro lado" nascia cortado/fora da tela */
+  .stage { padding: 8px 18px 52px; }
   .stack {
     display: block;
     width: min(880px, 100%);
-    height: min(340px, calc(100svh - 66px));
+    height: min(330px, calc(100svh - 72px));
+    /* fechado: o grupo card+fresta (45% + 30px) fica centrado na tela,
+       em vez de grudado à esquerda com a metade direita vazia.
+       Aberto, a stack volta pra origem e os dois painéis ocupam a
+       largura toda com as margens da stage. Tudo relativo à largura
+       da stack, então vale pra qualquer celular virado. */
+    transform: translateX(calc(27.5% - 15px));
   }
+  .stack.is-open { transform: none; }
+  .js-failsafe .stack { transform: none; }
   /* painel esquerdo: mais alto, perfil em cima e sociais embaixo */
   .card {
     position: absolute;
@@ -1471,11 +1481,15 @@ body.gyro-on .bg { will-change: transform; }
   .link-btn { min-height: 42px; padding: 6px 14px; gap: 10px; font-size: 14px; border-radius: 14px; }
   .link-btn .ic { width: 20px; height: 20px; }
   .link-btn .ic svg { width: 19px; height: 19px; }
-  /* hint embaixo dos painéis, apontando pro lado */
+  /* hint embaixo do card fechado, apontando pro lado. O enter-sheet mora
+     dentro do painel escondido (deslocado pra trás do card), então o left
+     compensa esse deslocamento pra centrar sob o card visível:
+     centro do card = 22,5% da stack; borda esquerda visual do painel
+     escondido = 30px - 8% da stack; diferença sobre a largura dele (53%). */
   .under-card .enter-sheet {
     position: absolute;
-    left: 50%;
-    bottom: -48px;
+    left: calc(57.5% - 56px);
+    bottom: -46px;
     transform: translateX(-50%);
     width: max-content;
     margin: 0;
@@ -1494,7 +1508,7 @@ body.gyro-on .bg { will-change: transform; }
 /* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
    aperta mais um degrau em vez de cortar */
 @media (orientation: landscape) and (max-height: 400px) {
-  .stack { height: min(300px, calc(100svh - 60px)); }
+  .stack { height: min(300px, calc(100svh - 72px)); }
   .card { padding: 12px 18px; gap: 10px; }
   .profile { grid-template-columns: 48px 1fr; column-gap: 12px; }
   .avatar-wrap { width: 48px; height: 48px; }
