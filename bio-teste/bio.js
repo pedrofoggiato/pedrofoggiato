@@ -903,7 +903,9 @@
       if (!stackEl) return;
       var max = stackClosedShift();
       var v = Math.max(0, Math.min(max, px));
-      stackEl.style.transform = v > 0 ? "translateX(" + v + "px)" : "";
+      // 0 explícito: limpar o inline ressuscitaria o translate do CSS
+      // fechado e a stack pularia de volta segurando o arraste no fim
+      stackEl.style.transform = "translateX(" + v + "px)";
     }
     /* um lugar só sincroniza o entorno do painel no landscape:
        conteúdo revelando, hint acompanhando, barrinha na borda do
