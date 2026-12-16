@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 12;
+  --bio-v: 13;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -772,7 +772,8 @@ body.playing .volume-control, body.player-open .volume-control {
   transition: opacity 0.35s ease;
 }
 
-.under-card.teasing .sheet-copy::before { opacity: 0.75; }
+.under-card.teasing .sheet-copy::before,
+.stack.teasing .sheet-copy::before { opacity: 0.75; }
 
 .hint-side { display: none; }
 .sheet-cta {
@@ -1283,6 +1284,9 @@ body.peek-lain .lain-out {
 .js-failsafe .loader { display: none !important; }
 .js-failsafe .under-card { transform: none !important; margin-bottom: 0 !important; clip-path: none !important; }
 .js-failsafe .enter-sheet { display: none !important; }
+.js-failsafe .under-card .player,
+.js-failsafe .under-card .links,
+.js-failsafe .under-card #playerError { opacity: 1 !important; transform: none !important; }
 /* --- adaptação à altura da tela: sem scroll em nenhuma altura ---
    Em vez de rolar, o conteúdo encolhe com elegância (avatar, tipografia,
    espaçamentos, botões) conforme a viewport fica mais baixa, inclusive
@@ -1408,14 +1412,15 @@ body.gyro-on .bg { will-change: transform; }
   .stage { padding: 8px 18px 52px; }
   .stack {
     display: block;
-    width: min(880px, 100%);
+    width: min(840px, calc(100% - 24px));
+    overflow: visible;
     height: min(330px, calc(100svh - 72px));
     /* fechado: o grupo card+fresta (45% + 30px) fica centrado na tela,
        em vez de grudado à esquerda com a metade direita vazia.
        Aberto, a stack volta pra origem e os dois painéis ocupam a
        largura toda com as margens da stage. Tudo relativo à largura
        da stack, então vale pra qualquer celular virado. */
-    transform: translateX(calc(27.5% - 15px));
+    transform: translateX(calc(30% - 15px));
   }
   .stack.is-open { transform: none; }
   .js-failsafe .stack { transform: none; }
@@ -1425,7 +1430,7 @@ body.gyro-on .bg { will-change: transform; }
     left: 0;
     top: 0;
     bottom: 0;
-    width: 45%;
+    width: 40%;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -1461,15 +1466,46 @@ body.gyro-on .bg { will-change: transform; }
   .icon-btn { width: 36px; height: 36px; }
   .icon-btn svg { width: 17px; height: 17px; }
   .devsecops-note { display: none; }
-  .lain-stage, .lain-out { display: none; }
+  /* Lain de volta à direita, numa faixa reservada: atrás dos painéis
+     (z 0 < under 1 < card 2), inteira dentro da tela e sem cobrir
+     conteúdo. O JS a move em X acompanhando tease/arraste/abrir/fechar. */
+  .lain-out { display: none; }
+  .lain-stage {
+    display: block;
+    position: absolute;
+    left: calc(40% + 76px);
+    right: auto;
+    bottom: -4px;
+    width: min(111px, calc(14vw - 16px));
+    height: auto;
+    aspect-ratio: 196 / 381;
+    max-height: 56svh;
+    z-index: 0;
+    transition: none;
+  }
+  .lain-stage .lain {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: bottom right;
+  }
+  .js-failsafe .lain-stage { display: none; }
   /* painel direito: vidro igual ao card (blur aprovado), player + links
      empilhados; no fechado o JS o esconde atrás do painel esquerdo */
   .under-card {
     position: absolute;
-    right: 0;
+    right: 14%;
     top: 0;
     bottom: 0;
-    width: 53%;
+    width: 42%;
+    /* primeiro paint já fechado, sem flash do painel aberto; escala
+       0.94 com origem na borda direita = card completo ligeiramente
+       menor empilhado atrás, bordas arredondadas íntegras, igual à
+       lógica do portrait (88% da frente). O JS leva a escala a 1
+       conforme o painel entra. */
+    transform: translateX(calc(-38.1% + 30px)) scale(0.94);
+    transform-origin: right center;
+    clip-path: inset(0 0 0 calc(100% - 32px));
     margin: 0;
     padding: 16px;
     border-radius: 24px;
@@ -1486,6 +1522,21 @@ body.gyro-on .bg { will-change: transform; }
     flex-direction: column;
     justify-content: center;
   }
+  /* conteúdo só aparece conforme o painel entra: no fechado/tease a
+     fresta é vidro limpo com glow, nunca fatia de player/links.
+     --under-reveal (0 fechado → 1 aberto) é sincronizado pelo JS. */
+  .under-card .player,
+  .under-card .links,
+  .under-card #playerError {
+    opacity: var(--under-reveal, 0);
+    transform: translateX(calc((1 - var(--under-reveal, 0)) * 14px));
+    transition: opacity 0.18s ease, transform 0.18s ease;
+  }
+  .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .under-card.teasing { transition: none; }
+  .under-card.dragging .player,
+  .under-card.dragging .links,
+  .under-card.dragging #playerError { transition: none; }
   .player { margin-top: 0; padding: 9px 13px; gap: 12px; border-radius: 16px; }
   .cover-btn { width: 42px; height: 42px; }
   .track-title { font-size: 15px; }
@@ -1495,45 +1546,61 @@ body.gyro-on .bg { will-change: transform; }
   .link-btn .ic { width: 20px; height: 20px; }
   .link-btn .ic svg { width: 19px; height: 19px; }
   /* fresta do painel escondido com acabamento de convite, mesma linguagem
-     do portrait (onde vaza o "biografia" + hint): em vez da fatia cortada
-     do painel (conteúdo fatiado na borda), uma faixa de vidro limpa na
-     borda direita com chevron apontando pro lado do gesto. Some ao abrir
-     ou arrastar, quando o painel de verdade entra. */
-  .under-card::after {
-    content: "»";
+     do portrait: faixa de vidro limpa de 30px (a fresta exata) com glow
+     azul na borda e chevron apontando pro lado do gesto. O conteúdo real
+     fica invisível até o painel entrar (regra acima), então nada de fatia
+     cortada. Some conforme --under-reveal sobe e volta só perto do
+     fechado, sem reaparecer por cima do conteúdo no meio do fechamento. */
+  .under-card::before {
+    content: "";
     position: absolute;
     right: 0;
     top: 0;
     bottom: 0;
-    width: 34px;
+    width: 32px;
     z-index: 3;
-    display: grid;
-    place-items: center;
     border-radius: 0 24px 24px 0;
-    border-left: 1px solid rgba(140, 175, 255, 0.4);
-    background: linear-gradient(90deg,
-      rgba(10, 16, 34, 0.25),
-      rgba(18, 30, 60, 0.62) 45%,
-      rgba(26, 42, 80, 0.72));
-    box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.1), -14px 0 24px rgba(0, 0, 0, 0.35);
+    border-right: 1px solid rgba(160, 210, 255, 0.5);
+    background:
+      radial-gradient(140% 62% at 0% 50%, rgba(110, 180, 255, 0.34), transparent 62%),
+      linear-gradient(90deg,
+        rgba(26, 47, 251, 0.3),
+        rgba(14, 24, 54, 0.55) 55%,
+        rgba(20, 36, 80, 0.68));
+    box-shadow:
+      inset 16px 0 24px -16px rgba(110, 180, 255, 0.8),
+      inset -12px 0 20px -12px rgba(80, 140, 255, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    opacity: calc(clamp(0, (0.18 - var(--under-reveal, 0)) * 5.555, 1));
+    pointer-events: none;
+    transition: background 0.35s ease, box-shadow 0.35s ease;
+  }
+  /* setinha dupla FORA do segundo card, flutuando no espaço livre à
+     direita da fresta (entre a fresta e a Lain), apontando pro lado do
+     gesto. Filha da stack, overflow visible: nada corta. Some conforme
+     o painel entra e volta só perto do fechado. */
+  .stack::after {
+    content: "»";
+    position: absolute;
+    left: calc(40% + 38px);
+    top: 50%;
+    z-index: 4;
     color: var(--cyan);
     font-family: "IBM Plex Mono", ui-monospace, monospace;
-    font-size: 19px;
+    font-size: 22px;
     font-weight: 700;
-    letter-spacing: -5px;
-    padding-right: 5px;
-    text-shadow: 0 0 8px rgba(110, 231, 255, 0.55);
+    letter-spacing: -6px;
+    text-shadow: 0 0 10px rgba(110, 231, 255, 0.6);
+    opacity: var(--fresta-opacity, 1);
     pointer-events: none;
-    transition: opacity 0.35s ease;
-    animation: frestaNudge 2.45s ease-in-out infinite;
+    animation: frestaChev 2.45s ease-in-out infinite;
   }
-  .under-card.is-open::after,
-  .under-card.dragging::after { opacity: 0; animation: none; }
-  @keyframes frestaNudge {
-    0%, 52%, 100% { text-indent: 0; }
-    62% { text-indent: 5px; }
-    74% { text-indent: 1px; }
-    86% { text-indent: 4px; }
+  .stack.teasing::after { text-shadow: 0 0 14px rgba(110, 231, 255, 0.9); }
+  @keyframes frestaChev {
+    0%, 52%, 100% { transform: translateY(-50%) translateX(var(--tease-x, 0px)); }
+    62% { transform: translateY(-50%) translateX(calc(var(--tease-x, 0px) + 6px)); }
+    74% { transform: translateY(-50%) translateX(calc(var(--tease-x, 0px) + 2px)); }
+    86% { transform: translateY(-50%) translateX(calc(var(--tease-x, 0px) + 5px)); }
   }
   /* hint embaixo do card fechado, apontando pro lado — mesmo incentivo do
      portrait. O JS move o enter-sheet pra fora do painel escondido no
@@ -1542,9 +1609,11 @@ body.gyro-on .bg { will-change: transform; }
      centrado sob o card visível (centro do card = 22,5% da stack). */
   .stack > .enter-sheet {
     position: absolute;
-    left: 22.5%;
+    left: 20%;
     bottom: -46px;
-    transform: translateX(-50%);
+    transform: translateX(calc(-50% + var(--tease-x, 0px)));
+    opacity: var(--hint-opacity, 1);
+    transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
     z-index: 4;
     width: max-content;
     margin: 0;
@@ -1556,7 +1625,8 @@ body.gyro-on .bg { will-change: transform; }
   .sheet-cta { flex-direction: row; min-height: 36px; padding: 4px 14px; font-size: 12px; }
   /* chevron apontando pro lado E pulando pro lado: a animação do portrait
      (translateY) sobrescrevia o rotate e ele apontava pra baixo */
-  .sheet-chev { width: 18px; height: 18px; animation: chevBounceSide 2.45s ease-in-out infinite; }
+  .stack > .enter-sheet .sheet-copy::before { inset: -18px -56px; }
+  .sheet-chev { width: 20px; height: 20px; animation: chevBounceSide 2.45s ease-in-out infinite; }
   @keyframes chevBounceSide {
     0%, 52%, 100% { transform: rotate(-90deg) translateY(0); opacity: 0.65; }
     62% { transform: rotate(-90deg) translateY(7px); opacity: 1; }
@@ -1568,19 +1638,26 @@ body.gyro-on .bg { will-change: transform; }
      horizontal do portrait (que indica arrastar pra cima), girada. */
   .close-handle {
     left: auto;
-    right: 0;
+    right: 14%;
     top: 50%;
     bottom: auto;
     translate: 50% -50%;
-    transform: none;
+    transform: translateX(var(--handle-x, 0px));
+    transition: opacity 0.4s ease 0.2s, visibility 0s linear 0.65s;
     padding: 48px 18px;
     min-height: 0;
   }
-  .stack.is-open .close-handle { transform: none; }
+  .stack.is-open .close-handle {
+    transform: translateX(var(--handle-x, 0px));
+    transition: opacity 0.4s ease 0.2s, visibility 0s linear 0s;
+  }
+  .stack.dragging .close-handle { transition: none; }
+  .stack.dragging > .enter-sheet,
+  .stack.teasing > .enter-sheet { transition: opacity 0.3s ease; }
   .close-dash { width: 6px; height: 56px; }
   .close-handle:hover .close-dash,
   .close-handle:active .close-dash { transform: scaleY(1.2); }
-  .copyright { bottom: 7px; font-size: 9.5px; }
+  .copyright { right: auto; left: 16px; bottom: 7px; font-size: 9.5px; }
 }
 
 /* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
@@ -1694,6 +1771,8 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
   .link-btn,.icon-btn{color:LinkText}
   .close-dash{background:CanvasText}
   .sheet-cta,.copyright{color:CanvasText}
+  .under-card::before{background:Canvas;border-right:1px solid CanvasText;box-shadow:none}
+  .stack::after{color:CanvasText;text-shadow:none}
 }
 /* loaderKill excepcionado do reduced-motion */
 @media (prefers-reduced-motion:reduce){

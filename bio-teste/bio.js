@@ -17,7 +17,7 @@
   if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
   var bioVer = "";
   try { bioVer = window.getComputedStyle(document.documentElement).getPropertyValue("--bio-v").replace(/\s+/g, ""); } catch (e) {}
-  var failOpen = !!window.__bioFailsafeFired || bioVer !== "12";
+  var failOpen = !!window.__bioFailsafeFired || bioVer !== "13";
   if (failOpen) document.documentElement.classList.add("js-failsafe");
   var gyroSensorAlive = false;
   function mqChange(mq, fn) { if (!mq) return; if (mq.addEventListener) mq.addEventListener("change", fn); else if (mq.addListener) mq.addListener(fn); }
@@ -758,29 +758,40 @@
   var lainShiftPx = 0;
   var tiltCurX = 0;
   var tiltCurY = 0;
+  var landscapeMQ = window.matchMedia("(orientation: landscape) and (max-height: 500px) and ((pointer: coarse) or (hover: none))");
   function paintLain() {
     if (!lainStage) return;
     lainStage.style.transform =
-      "translateY(" + lainShiftPx.toFixed(1) + "px) rotateX(" + (-tiltCurX).toFixed(2) + "deg) rotateY(" + (-tiltCurY).toFixed(2) + "deg)";
+      "translate3d(var(--lain-x, 0px), " + lainShiftPx.toFixed(1) + "px, 0) rotateX(" + (-tiltCurX).toFixed(2) + "deg) rotateY(" + (-tiltCurY).toFixed(2) + "deg)";
   }
   function setLainShift(px) {
-    lainShiftPx = px;
+    // no landscape ela anda em X (syncLandscapeAux); nada de descer ao abrir
+    lainShiftPx = landscapeMQ.matches ? 0 : px;
     paintLain();
   }
 
   var lainHome = lainStage ? lainStage.parentNode : null;
   function placeLainStage() {
     if (!lainStage || !lainHome) return;
-    if (window.matchMedia("(max-width: 640px)").matches) {
-      if (lainStage.parentNode !== document.body) {
-        document.body.insertBefore(lainStage, document.querySelector("main.stage"));
+    if (landscapeMQ.matches) {
+      // landscape: filha da stack, na faixa reservada à direita, atrás
+      // dos painéis — dentro do card ela seria recortada pelo overflow
+      if (stackEl && lainStage.parentNode !== stackEl) stackEl.appendChild(lainStage);
+    } else {
+      lainStage.style.removeProperty("--lain-x");
+      if (window.matchMedia("(max-width: 640px)").matches) {
+        if (lainStage.parentNode !== document.body) {
+          document.body.insertBefore(lainStage, document.querySelector("main.stage"));
+        }
+      } else if (lainStage.parentNode !== lainHome) {
+        lainHome.insertBefore(lainStage, lainHome.firstChild);
       }
-    } else if (lainStage.parentNode !== lainHome) {
-      lainHome.insertBefore(lainStage, lainHome.firstChild);
     }
+    paintLain();
   }
   placeLainStage();
   mqChange(window.matchMedia("(max-width: 640px)"), placeLainStage);
+  mqChange(landscapeMQ, placeLainStage);
   if (lainStage) {
     var stackForLain = document.querySelector(".stack");
 
@@ -802,6 +813,7 @@
     var cardClickEl = document.getElementById("card");
     if (cardClickEl) {
       cardClickEl.addEventListener("click", function (e) {
+        if (landscapeMQ.matches) return; // peek continua só portrait/desktop
         if (!stackForLain || !lainClickOk(e)) return;
         if (e.target && e.target.closest && e.target.closest("a, button")) return;
         // ela é pointer-events:none; o clique vem pelo retângulo dela
@@ -854,21 +866,75 @@
     var currentTuck = 240;
     /* landscape: dois painéis lado a lado, arraste pro lado (direção do
        Pedro). Portrait segue arraste pra baixo, sem mudança. */
-    var landscapeMQ = window.matchMedia("(orientation: landscape) and (max-height: 500px) and ((pointer: coarse) or (hover: none))");
     function isLandscape() { return landscapeMQ.matches; }
-    function landscapeClosedShift() {
+    /* geometria landscape cacheada: medir em applyTuck/resize/toque,
+       nunca ler layout a cada frame do arraste/tease (portrait já faz
+       isso com dragLeak0; aqui é o equivalente no eixo X) */
+    var closedShiftPx = 0, stackShiftPx = 0, cardRightPx = 0;
+    var underLeftPx = 0, underWPx = 0, stackWPx = 0;
+    var lainProg = 0, auxAnim = null, lastLandscape = isLandscape();
+    function measureLandscape() {
       var cardEl = document.getElementById("card");
-      if (!cardEl) return 0;
+      if (!cardEl || !stackEl) return;
+      cardRightPx = cardEl.offsetLeft + cardEl.offsetWidth;
+      underLeftPx = underCard.offsetLeft;
+      underWPx = underCard.offsetWidth;
+      stackWPx = stackEl.offsetWidth;
       // fechado: painel direito atrás do esquerdo, fresta de 30px à direita
-      return (cardEl.offsetLeft + cardEl.offsetWidth + 30) -
-        (underCard.offsetLeft + underCard.offsetWidth);
+      closedShiftPx = cardRightPx + 30 - (underLeftPx + underWPx);
+      stackShiftPx = Math.max(0, 0.30 * stackWPx - 15);
     }
-    function stackClosedShift() { return stackEl ? Math.max(0, 0.275 * stackEl.offsetWidth - 15) : 0; }
+    function landscapeClosedShift() {
+      if (!stackWPx) measureLandscape();
+      return closedShiftPx;
+    }
+    function stackClosedShift() {
+      if (!stackWPx) measureLandscape();
+      return stackShiftPx;
+    }
     function stackShift(px) {
       if (!stackEl) return;
       var max = stackClosedShift();
       var v = Math.max(0, Math.min(max, px));
       stackEl.style.transform = v > 0 ? "translateX(" + v + "px)" : "";
+    }
+    /* um lugar só sincroniza o entorno do painel no landscape:
+       conteúdo revelando, hint acompanhando, barrinha na borda do
+       painel e a Lain andando pra faixa da direita. p: 0 fechado,
+       1 aberto. No tease, hint/Lain andam com o pulso (Lain a 0.35,
+       mesmo fator do portrait) sem revelar conteúdo fatiado. */
+    function syncLandscapeAux(p, hintPx, lainTeasePx) {
+      if (!isLandscape() || !stackEl) return;
+      p = Math.max(0, Math.min(1, p));
+      lainProg = p;
+      underCard.style.setProperty("--under-reveal", p.toFixed(3));
+      stackEl.style.setProperty("--fresta-opacity", String(Math.max(0, Math.min(1, (0.18 - p) * 5.555))));
+      stackEl.style.setProperty("--tease-x", (hintPx || 0).toFixed(1) + "px");
+      stackEl.style.setProperty("--hint-opacity", String(Math.max(0, Math.min(1, 1 - p * 1.6))));
+      stackEl.style.setProperty("--handle-x", (closedShiftPx * (1 - p)).toFixed(1) + "px");
+      if (lainStage) {
+        var travel = Math.max(0, 0.46 * stackWPx - 68);
+        var e = 1 - (1 - p) * (1 - p); // ease-out: sai na frente, painel alcança
+        var x = lainTeasePx ? lainTeasePx * 0.35 : travel * e;
+        lainStage.style.setProperty("--lain-x", x.toFixed(1) + "px");
+        paintLain();
+      }
+    }
+    function animateLandscapeAux(to) {
+      if (!isLandscape()) return;
+      if (auxAnim) cancelAnimationFrame(auxAnim);
+      if (reduceMotion) { syncLandscapeAux(to, 0, 0); return; }
+      var from = lainProg, t0 = performance.now(), dur = 550;
+      function step(now) {
+        var t = Math.min(1, (now - t0) / dur);
+        syncLandscapeAux(from + (to - from) * (1 - Math.pow(1 - t, 3)), 0, 0);
+        auxAnim = t < 1 ? requestAnimationFrame(step) : null;
+      }
+      auxAnim = requestAnimationFrame(step);
+    }
+    /* card de trás ligeiramente menor em repouso (0.94), escala 1 aberto */
+    function landscapeTransform(shiftPx, p) {
+      return "translateX(" + shiftPx.toFixed(1) + "px) scale(" + (0.94 + 0.06 * Math.max(0, Math.min(1, p))).toFixed(3) + ")";
     }
     function syncHint() {
       if (enterBtn) enterBtn.setAttribute("aria-label", isLandscape()
@@ -876,7 +942,7 @@
         : "Arraste para baixo ou toque para entrar: tocar a música e revelar os links");
       var ch = document.getElementById("closeHandle");
       if (ch) ch.setAttribute("aria-label", isLandscape()
-        ? "Arraste para o lado ou toque para fechar a música e os links"
+        ? "Arraste para a esquerda ou toque para fechar a música e os links"
         : "Arraste para cima ou toque para fechar a música e os links");
     }
 
@@ -901,11 +967,8 @@
        intencional à direita; conforme o painel desliza pra fora, o clip
        relaxa até sumir no aberto. shiftPx = translateX atual do painel. */
     function landscapeClip(shiftPx) {
-      var cardEl = document.getElementById("card");
-      if (!cardEl) return;
-      var cardRight = cardEl.offsetLeft + cardEl.offsetWidth;
-      var underLeft = underCard.offsetLeft + shiftPx;
-      var clip = Math.max(0, Math.min(underCard.offsetWidth, cardRight - underLeft));
+      if (!underWPx) measureLandscape();
+      var clip = Math.max(0, Math.min(underWPx, cardRightPx - (underLeftPx + shiftPx)));
       underCard.style.clipPath = "inset(0px 0px 0px " + clip.toFixed(1) + "px)";
     }
     function clipUnder(shiftPx) {
@@ -915,10 +978,11 @@
     function applyTuck() {
       if (opened) return;
       if (isLandscape()) {
-        var shift = landscapeClosedShift();
-        underCard.style.transform = "translateX(" + shift + "px)";
+        measureLandscape();
+        underCard.style.transform = landscapeTransform(closedShiftPx, 0);
         underCard.style.marginBottom = "0px";
-        landscapeClip(shift);
+        landscapeClip(closedShiftPx);
+        syncLandscapeAux(0, 0, 0);
         return;
       }
       var tuck = tuckOffset();
@@ -949,6 +1013,8 @@
       if (stackEl) stackEl.style.transform = "none";
       sheet.classList.add("prompt-hide"); sheet.inert = true;
       document.body.classList.add("player-open");
+      measureLandscape();
+      syncLandscapeAux(1, 0, 0);
     } else applyTuck();
     syncHint();
     function placeHandle() {
@@ -963,16 +1029,27 @@
     var resizeRaf = null;
     function onResizeLayout() {
       resizeRaf = null;
+      var landNow = isLandscape();
+      var flipped = landNow !== lastLandscape;
+      lastLandscape = landNow;
+      placeLainStage();
       syncSheetHome();
       syncHint();
       currentTuck = tuckOffset();
+      measureLandscape();
       if (opened) {
-        underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+        underCard.style.transform = isLandscape() ? landscapeTransform(0, 1) : "translateY(0px)";
         if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
         underCard.style.marginBottom = isLandscape() ? "0px" : (-currentTuck) + "px";
         clipUnder();
+        syncLandscapeAux(1, 0, 0);
       } else if (!failOpen) {
         applyTuck();
+      }
+      if (flipped) {
+        stopTease();
+        teaseCycles = 0;
+        if (!opened && !failOpen) scheduleTease();
       }
       placeHandle();
     }
@@ -995,14 +1072,14 @@
       if (performance.now() < dragLockUntil) return;
       opened = true;
       openedAt = performance.now();
-      window.clearTimeout(teaseTimer);
+      stopTease();
       teaseOffset = 0;
       grabBase = 0;
       setGated(false);
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
 
-      underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+      underCard.style.transform = isLandscape() ? landscapeTransform(0, 1) : "translateY(0px)";
       if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
       underCard.classList.add("is-open");
 
@@ -1011,6 +1088,7 @@
       void sheet.offsetHeight;
       if (stackEl) stackEl.classList.add("is-open");
       clipUnder();
+      animateLandscapeAux(1);
       placeHandle();
       if (lainStage) {
         lainStage.classList.remove("dragging");
@@ -1038,6 +1116,7 @@
     var teaseRaf = null;
     var dragLeak0 = 0;
     var openPid = null;
+    var enterSuppressUntil = 0;
 
     function inRect(x, y, r, up, down, side) {
       return x >= r.left - side && x <= r.right + side && y >= r.top - up && y <= r.bottom + down;
@@ -1063,10 +1142,10 @@
       }
       if (!ok && cardR && !isLandscape()) ok = e.clientY >= cardR.bottom - 150 && inRect(e.clientX, e.clientY, cardR, 0, 40, 24);
       if (!ok) return;
-      window.clearTimeout(teaseTimer);
-      if (teaseRaf) { cancelAnimationFrame(teaseRaf); teaseRaf = null; }
-      document.body.classList.add("dragging");
+      if (isLandscape()) measureLandscape();
       grabBase = teaseOffset;
+      stopTease();
+      document.body.classList.add("dragging");
       teaseOffset = 0;
       startY = e.clientY;
       startX = e.clientX;
@@ -1086,11 +1165,14 @@
       dragRafId = null;
       if (startY === null || opened || dragPendingY === null) return;
       if (isLandscape()) {
-        var shift = landscapeClosedShift();
-        dragDx = Math.min(-shift, Math.max(0, dragPendingX - startX));
-        underCard.style.transform = "translateX(" + (shift + dragDx) + "px)";
-        landscapeClip(shift + dragDx);
-        stackShift(stackClosedShift() * (shift < 0 ? Math.max(0, 1 - dragDx / -shift) : 0));
+        var shift = closedShiftPx;
+        dragDx = Math.max(0, dragPendingX - startX);
+        var visualDx = Math.min(-shift, Math.max(0, grabBase + dragDx));
+        var prog = shift < 0 ? visualDx / -shift : 0;
+        underCard.style.transform = landscapeTransform(shift + visualDx, prog);
+        landscapeClip(shift + visualDx);
+        stackShift(stackShiftPx * Math.max(0, 1 - prog));
+        syncLandscapeAux(prog, Math.min(visualDx, 64) * 0.35, 0);
         return;
       }
       dragDy = Math.max(0, Math.min(currentTuck + 24, dragPendingY - startY));
@@ -1129,6 +1211,7 @@
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
       if (lainStage) lainStage.classList.remove("dragging");
+      if (wasDrag > 10) enterSuppressUntil = performance.now() + 400;
       dbg("endDrag dy=" + Math.round(wasDrag) + " cancel=" + cancelled + " lock=" + lockedNow);
       if (wasDrag > 60 && !lockedNow) {
         if (cancelled) {
@@ -1141,12 +1224,18 @@
       } else {
         if (stackEl) stackEl.style.transform = "";
         setLainShift(0);
+        var p0 = lainProg;
         applyTuck();
+        lainProg = p0;
+        animateLandscapeAux(0);
+        teaseCycles = Math.min(teaseCycles, 2);
+        scheduleTease();
       }
     }
     window.addEventListener("pointerup", endDrag);
     window.addEventListener("pointercancel", endDrag);
     if (enterBtn) enterBtn.addEventListener("click", function (e) {
+      if (performance.now() < enterSuppressUntil) return;
       var byKeyboard = e.detail === 0;
       openCard(false);
       if (byKeyboard && opened && playBtn) window.setTimeout(function () { try { playBtn.focus(); } catch (err) {} }, 60);
@@ -1175,10 +1264,11 @@
     var closeHandle = document.getElementById("closeHandle");
     function closeCard() {
       if (!opened) return;
-      var focusInside = underCard.contains(document.activeElement);
+      var focusInside = underCard.contains(document.activeElement) ||
+        document.activeElement === document.getElementById("closeHandle");
       opened = false;
       invalidatePlay();
-      window.clearTimeout(teaseTimer);
+      stopTease();
       setGated(true);
       underCard.classList.remove("is-open");
       underCard.classList.remove("dragging");
@@ -1192,9 +1282,10 @@
         setLainShift(0);
       }
       underCard.style.transform = isLandscape()
-        ? "translateX(" + landscapeClosedShift() + "px)"
+        ? landscapeTransform(landscapeClosedShift(), 0)
         : "translateY(" + (-currentTuck) + "px)";
       clipUnder(isLandscape() ? landscapeClosedShift() : 0);
+      animateLandscapeAux(0);
       fadeOutThenPause();
       wantPlay = false;
       setLoading(false);
@@ -1210,6 +1301,7 @@
       if (errorBox) errorBox.hidden = true;
       if (focusInside && enterBtn) window.setTimeout(function () { try { enterBtn.focus(); } catch (err) {} }, 60);
       window.setTimeout(function () { sheet.style.maxHeight = ""; }, 620);
+      teaseCycles = 0;
       scheduleTease();
     }
     if (closeHandle) {
@@ -1236,6 +1328,7 @@
             ? (e.clientX >= ur.left - 16 && e.clientX <= ur.left + 72 && e.clientY >= ur.top - 24 && e.clientY <= ur.bottom + 24)
             : (e.clientY >= ur.top - 16 && e.clientY <= ur.top + 160 && e.clientX >= ur.left - 24 && e.clientX <= ur.right + 24));
         if (!ok) return;
+        if (isLandscape()) measureLandscape();
         cStartY = e.clientY;
         cStartX = e.clientX;
         cDx = 0;
@@ -1256,11 +1349,13 @@
         closeRafId = null;
         if (cStartY === null || !opened || closePendingY === null) return;
         if (isLandscape()) {
-          var cShift = landscapeClosedShift();
+          var cShift = closedShiftPx;
           cDx = Math.max(cShift, Math.min(0, closePendingX - cStartX));
-          underCard.style.transform = "translateX(" + cDx + "px)";
+          var cProg = cShift < 0 ? 1 + cDx / -cShift : 1;
+          underCard.style.transform = landscapeTransform(cDx, cProg);
           landscapeClip(cDx);
-          stackShift(stackClosedShift() * (cShift < 0 ? Math.min(1, Math.max(0, cDx / cShift)) : 0));
+          stackShift(stackShiftPx * Math.min(1, Math.max(0, cDx / cShift)));
+          syncLandscapeAux(cProg, 0, 0);
           return;
         }
         cDy = Math.max(-(currentTuck + 24), Math.min(0, closePendingY - cStartY));
@@ -1273,7 +1368,7 @@
         if (cStartY === null || !opened) return;
         if (closePid !== null && e.pointerId !== closePid) return;
         if (e.pointerType === "mouse" && e.buttons === 0) { if (window.__bioCancelDrags) window.__bioCancelDrags(); return; }
-        if (e.clientY - cStartY > 10) cPressDownMoved = true;
+        if (e.clientY - cStartY > 10 || Math.abs(e.clientX - cStartX) > 10) cPressDownMoved = true;
         closePendingY = e.clientY;
         closePendingX = e.clientX;
         if (!closeRafId) closeRafId = requestAnimationFrame(applyCloseDrag);
@@ -1282,7 +1377,7 @@
         if (cStartY === null) return;
         if (closePid !== null && e && e.pointerId !== closePid) return;
         if (closePendingY !== null) {
-          if (closePendingY - cStartY > 10) cPressDownMoved = true;
+          if (closePendingY - cStartY > 10 || (closePendingX !== null && cStartX !== null && Math.abs(closePendingX - cStartX) > 10)) cPressDownMoved = true;
           cDy = Math.max(-(currentTuck + 24), Math.min(0, closePendingY - cStartY));
         }
         if (closePendingX !== null && cStartX !== null) cDx = Math.min(0, closePendingX - cStartX);
@@ -1305,9 +1400,10 @@
           underCard.classList.remove("dragging");
           if (stackEl) stackEl.classList.remove("dragging");
           if (lainStage) lainStage.classList.remove("dragging");
-          underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+          underCard.style.transform = isLandscape() ? landscapeTransform(0, 1) : "translateY(0px)";
           if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
           clipUnder();
+          animateLandscapeAux(1);
           if (!isLandscape()) setLainShift(currentTuck * 0.35);
         }
       }
@@ -1321,35 +1417,48 @@
 
     var teaseLeak0 = 0;
     var teaseCycles = 0;
+    function stopTease() {
+      window.clearTimeout(teaseTimer);
+      if (teaseRaf) { cancelAnimationFrame(teaseRaf); teaseRaf = null; }
+      underCard.classList.remove("teasing");
+      if (stackEl) stackEl.classList.remove("teasing");
+      if (lainStage) lainStage.classList.remove("teasing");
+      document.body.classList.remove("teasing");
+    }
     function scheduleTease() {
-      if (opened || reduceMotion || teaseCycles >= 3) return;
-      teaseCycles++;
+      if (opened || failOpen || reduceMotion || teaseCycles >= 3) return;
+      window.clearTimeout(teaseTimer);
       teaseTimer = window.setTimeout(function () {
-        if (opened || startY !== null || document.hidden) { scheduleTease(); return; }
+        if (opened || startY !== null || document.hidden ||
+            (loaderEl && !loaderEl.classList.contains("done"))) { scheduleTease(); return; }
+        teaseCycles++;
         teaseLeak0 = leakBase();
+        if (isLandscape()) measureLandscape();
         underCard.classList.add("teasing");
+        if (stackEl) stackEl.classList.add("teasing");
+        if (lainStage) lainStage.classList.add("teasing");
+        document.body.classList.add("teasing");
         var t0 = performance.now();
         var dur = 1100;
         function step(now) {
           if (opened || startY !== null) {
             teaseOffset = 0;
-            underCard.classList.remove("teasing");
-            if (startY === null) applyTuck();
+            stopTease();
             return;
           }
           var p = (now - t0) / dur;
           if (p >= 1) {
             teaseOffset = 0;
-            underCard.classList.remove("teasing");
+            stopTease();
             applyTuck();
             scheduleTease();
             return;
           }
-
           teaseOffset = 22 * Math.sin(Math.PI * p) * (1 - 0.25 * p);
           if (isLandscape()) {
-            underCard.style.transform = "translateX(" + (landscapeClosedShift() + teaseOffset) + "px)";
-            landscapeClip(landscapeClosedShift() + teaseOffset);
+            underCard.style.transform = landscapeTransform(closedShiftPx + teaseOffset, 0);
+            landscapeClip(closedShiftPx + teaseOffset);
+            syncLandscapeAux(0, teaseOffset, teaseOffset);
           } else {
             underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
             setClip(teaseLeak0 - teaseOffset);
@@ -1369,7 +1478,7 @@
         if (stackEl) { stackEl.classList.remove("dragging"); stackEl.style.transform = ""; }
         if (lainStage) lainStage.classList.remove("dragging");
         setLainShift(0);
-        if (!opened && !failOpen) applyTuck();
+        if (!opened && !failOpen) { applyTuck(); animateLandscapeAux(0); }
       }
       if (cStartY !== null) {
         cStartY = null; cStartX = null; closePid = null;
@@ -1378,9 +1487,10 @@
         if (stackEl) stackEl.classList.remove("dragging");
         if (lainStage) lainStage.classList.remove("dragging");
         if (opened) {
-          underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+          underCard.style.transform = isLandscape() ? landscapeTransform(0, 1) : "translateY(0px)";
           if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
           clipUnder();
+          animateLandscapeAux(1);
           if (!isLandscape()) setLainShift(currentTuck * 0.35);
         }
       }
@@ -1717,7 +1827,7 @@
         var fluxLastDraw = 0;
         (function fluxLoop(now) {
           if (fluxDead) return;
-          var draggingNow = startY !== null || cStartY !== null;
+          var draggingNow = startY !== null || cStartY !== null || document.body.classList.contains("teasing");
           if (draggingNow) {
             if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
           } else if (!coarsePointer || now - fluxLastDraw >= 33) {
