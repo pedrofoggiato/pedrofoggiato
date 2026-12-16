@@ -54,7 +54,7 @@ input[type="range"]:focus-visible {
   background:
     radial-gradient(120% 90% at 50% 8%, transparent 42%, rgba(4, 8, 24, 0.34) 100%),
     linear-gradient(180deg, rgba(2, 4, 10, 0.16) 0%, rgba(2, 4, 10, 0.36) 45%, rgba(1, 2, 7, 0.68) 100%),
-    url("/assets/hub/poster.webp") center 30% / cover no-repeat,
+    url("/assets/hub/poster-480.webp") center 30% / cover no-repeat,
     var(--bg);
 }
 
@@ -430,8 +430,8 @@ input[type="range"]::-moz-range-thumb {
 
 .volume-control {
   position: fixed;
-  top: 14px;
-  left: 14px;
+  top: 6px;
+  left: 10px;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -901,10 +901,10 @@ body.playing .volume-control {
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
 
-  /* blur menor no mobile: mesma cara, custo menor */
-  .card { -webkit-backdrop-filter: blur(12px) saturate(80%); backdrop-filter: blur(12px) saturate(80%); }
-  .card-flux-copy { filter: blur(10px) saturate(85%) brightness(0.8); }
-  .btn-flux-copy { filter: blur(9px) saturate(85%) brightness(0.85); }
+  /* no mobile quem borra é a cópia do fundo; backdrop-filter sobre canvas animado é o custo pesado */
+  .card, .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .card-flux-copy { filter: blur(12px) saturate(85%) brightness(0.8); }
+  .btn-flux-copy { filter: blur(10px) saturate(85%) brightness(0.85); }
 
   .copyright { left: 16px; right: auto; }
 

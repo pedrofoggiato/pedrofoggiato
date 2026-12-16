@@ -109,30 +109,51 @@
   }
   function fadeIn() { startFade(userVolume, 1200); }
   function fadeOutThenPause() {
+    wantPlay = false;
     if (!audio || audio.paused) return;
     startFade(0, 750, function () { audio.pause(); });
   }
+  var wantPlay = false;
+  if (audio) {
+    // browser sem opus: larga o source errado antes de baixar qualquer coisa
+    var opusSrc = audio.querySelector('source[type^="audio/ogg"]');
+    if (opusSrc && audio.canPlayType('audio/ogg; codecs="opus"') === "") opusSrc.remove();
+    // primeiro toque já começa o download; o arraste não espera do zero
+    var audioWarm = false;
+    document.addEventListener("pointerdown", function () {
+      if (audioWarm) return;
+      audioWarm = true;
+      try { audio.load(); } catch (e) {}
+    });
+  }
+
   function tryPlay() {
     if (!audio || !audio.paused) return;
+    wantPlay = true;
     errorBox.hidden = true;
     setLoading(true);
     var pr = audio.play();
     if (pr && typeof pr.catch === "function") {
-      pr.catch(function () { setLoading(false); errorBox.hidden = false; });
+      pr.catch(function (err) {
+        setLoading(false);
+        // AbortError = pausou enquanto carregava; o canplay retenta se ainda estiver aberto
+        if (!err || err.name !== "AbortError") errorBox.hidden = false;
+      });
     }
   }
 
   if (audio && playBtn) {
     playBtn.addEventListener("click", function () {
       if (audio.paused) {
+        wantPlay = true;
         errorBox.hidden = true;
         setLoading(true);
         var p = audio.play();
         if (p && typeof p.catch === "function") {
-          p.catch(function () {
+          p.catch(function (err) {
             setLoading(false);
             setPlaying(false);
-            errorBox.hidden = false;
+            if (!err || err.name !== "AbortError") errorBox.hidden = false;
           });
         }
       } else {
@@ -158,6 +179,10 @@
       seek.max = audio.duration || 35;
       tDuration.textContent = fmt(audio.duration);
       paintProgress();
+    });
+    // baixou depois do arraste? toca sem precisar arrastar de novo
+    audio.addEventListener("canplay", function () {
+      if (wantPlay && opened && audio.paused) tryPlay();
     });
     audio.addEventListener("timeupdate", paintProgress);
     audio.addEventListener("error", function () {
@@ -444,6 +469,9 @@
       underCard.style.transform = "translateY(" + (-currentTuck) + "px)";
       clipUnder();
       fadeOutThenPause();
+      wantPlay = false;
+      setLoading(false);
+      if (audio.paused) { try { audio.pause(); } catch (e) {} }
       sheet.style.maxHeight = sheet.scrollHeight + "px";
       sheet.classList.remove("prompt-hide");
       window.setTimeout(function () { sheet.style.maxHeight = ""; }, 620);
@@ -760,7 +788,7 @@
 
       var coarsePointer = window.matchMedia("(pointer: coarse)").matches;
       function sizeFlux() {
-        var scale = Math.min(window.devicePixelRatio || 1, 1.5) * (coarsePointer ? 0.5 : 0.75);
+        var scale = Math.min(window.devicePixelRatio || 1, 1.5) * (coarsePointer ? 0.4 : 0.75);
         fluxCanvas.width = Math.max(2, Math.round(window.innerWidth * scale));
         fluxCanvas.height = Math.max(2, Math.round(window.innerHeight * scale));
         fgl.viewport(0, 0, fluxCanvas.width, fluxCanvas.height);
@@ -788,7 +816,12 @@
         ctx2.clearRect(0, 0, canvasEl.width, canvasEl.height);
         ctx2.drawImage(fluxCanvas, sx, sy, sw, sh, 0, 0, canvasEl.width, canvasEl.height);
       }
+      var lastCopyAt = 0;
       function drawCopy() {
+        // mobile: recortar as cópias a ~15fps já basta, o borrão esconde o passo
+        var nowMs = performance.now();
+        if (coarsePointer && nowMs - lastCopyAt < 66) return;
+        lastCopyAt = nowMs;
         // mesmo fundo recortado atrás do card; o blur é do css
         drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
         btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
