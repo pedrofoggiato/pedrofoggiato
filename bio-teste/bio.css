@@ -17,11 +17,15 @@
 
 * { box-sizing: border-box; }
 
+/* viewport fixa, sem scroll nenhum: os cards se adaptam à altura da tela
+   (tiers de compactação no fim do arquivo), a página nunca rola */
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
 html {
   background: var(--bg);
-  overflow-x: clip;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) #02040a;
 }
 
 body {
@@ -31,7 +35,6 @@ body {
   color: var(--ink);
   font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: clip;
 }
 
 ::selection { background: var(--royal); color: #fff; }
@@ -141,12 +144,15 @@ input[type="range"]:focus-visible {
 
 .stage {
   position: relative;
-
-  min-height: 100dvh;
+  /* svh = altura com a barra de endereço visível: estável desde o primeiro
+     paint, sem pulo quando a barra some/aparece (dvh saltaria) */
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   place-items: center;
-  padding: clamp(18px, 4vh, 40px) 16px clamp(22px, 4vh, 40px);
+  padding: clamp(12px, 3svh, 40px) 16px clamp(14px, 3svh, 40px);
   perspective: 1200px;
 }
 
@@ -1259,7 +1265,74 @@ body.peek-lain .lain-out {
 .js-failsafe .loader { display: none !important; }
 .js-failsafe .under-card { transform: none !important; margin-bottom: 0 !important; clip-path: none !important; }
 .js-failsafe .enter-sheet { display: none !important; }
-@media (max-height: 700px) {
-  html { overflow-y: auto; }
-  .stage { min-height: auto; }
+/* --- adaptação à altura da tela: sem scroll em nenhuma altura ---
+   Em vez de rolar, o conteúdo encolhe com elegância (avatar, tipografia,
+   espaçamentos, botões) conforme a viewport fica mais baixa, inclusive
+   landscape de celular. Tudo em CSS puro, valendo desde o primeiro paint:
+   nenhum JS corrige depois, então nada pula. O blur não muda em nenhum
+   tier — só tamanhos e respiros. */
+.stack { max-height: 100%; min-height: 0; }
+
+@media (max-height: 780px) {
+  .stage { padding-top: 12px; padding-bottom: 14px; }
+  .card { padding-top: clamp(18px, 4svh, 30px); padding-bottom: 18px; }
+  .avatar-wrap { width: 92px; height: 92px; margin-bottom: 10px; }
+  h1 { font-size: clamp(26px, 6vw, 33px); }
+  .handles { margin-top: 5px; }
+  .status { margin-top: 6px; }
+  .bio { margin-top: 9px; font-size: 14px; line-height: 1.45; }
+  .socials { margin: 14px 0 2px; gap: 8px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .player { margin-top: 12px; padding: 11px 14px; }
+  .cover-btn { width: 48px; height: 48px; }
+  .links { margin-top: 12px; gap: 9px; }
+  .link-btn { min-height: 50px; font-size: 15px; }
+  .under-card { padding-top: 48px; padding-bottom: 16px; }
+  .under-card .enter-sheet { margin-top: 10px; }
+  .sheet-cta { min-height: 48px; padding: 8px 20px; }
+}
+
+@media (max-height: 640px) {
+  .card { padding-top: 16px; padding-bottom: 14px; border-radius: 24px; }
+  .avatar-wrap { width: 72px; height: 72px; margin-bottom: 8px; }
+  h1 { font-size: clamp(23px, 5.5vw, 29px); }
+  .handles, .status { font-size: 11px; }
+  .bio { margin-top: 7px; font-size: 13px; line-height: 1.4; }
+  .socials { margin: 10px 0 0; gap: 7px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .icon-btn svg { width: 17px; height: 17px; }
+  .player { margin-top: 10px; padding: 9px 12px; gap: 11px; border-radius: 15px; }
+  .cover-btn { width: 42px; height: 42px; }
+  .track-title { font-size: 14px; }
+  .progress-row { margin-top: 5px; }
+  .links { margin-top: 10px; gap: 7px; }
+  .link-btn { min-height: 44px; padding: 6px 14px; font-size: 14px; border-radius: 13px; }
+  .under-card { padding: 42px 14px 12px; }
+  .sheet-cta { min-height: 42px; font-size: 12px; }
+  .sheet-chev { width: 20px; height: 20px; }
+  .copyright { bottom: 8px; font-size: 9.5px; }
+}
+
+/* landscape de celular e janelas bem baixas: o card vira faixa compacta,
+   socials em linha pra não empilhar altura */
+@media (max-height: 480px) {
+  .stage { padding: 8px 14px; }
+  .card { padding: 12px var(--card-pad-x) 10px; border-radius: 20px; }
+  .avatar-wrap { width: 52px; height: 52px; margin-bottom: 5px; }
+  h1 { font-size: 21px; }
+  .handles { margin-top: 2px; font-size: 10.5px; }
+  .status { margin-top: 3px; font-size: 10.5px; }
+  .bio { margin-top: 4px; font-size: 12px; line-height: 1.35; }
+  .socials { flex-direction: row; flex-wrap: nowrap; margin: 8px 0 0; gap: 6px; }
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .player { margin-top: 8px; padding: 7px 10px; }
+  .cover-btn { width: 36px; height: 36px; }
+  .links { margin-top: 8px; gap: 6px; }
+  .link-btn { min-height: 38px; font-size: 13px; }
+  .under-card { padding: 36px 12px 10px; }
+  .under-card .enter-sheet { margin-top: 6px; padding-top: 4px; }
+  .sheet-cta { min-height: 36px; padding: 4px 16px; }
+  .devsecops-note { display: none; }
+  .lain-stage, .lain-out { display: none; }
 }
