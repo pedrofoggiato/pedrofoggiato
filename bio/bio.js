@@ -15,24 +15,28 @@
   var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // tela de entrada: sai quando tudo que importa está pronto; timer é só seguro
+  // tela de entrada: sai quando tudo que importa está pronto (áudio incluso); timer é só seguro
   var loaderEl = document.getElementById("loader");
   var loaderT0 = performance.now();
   var loaderGone = false;
+  var dragLockUntil = 0;
   var lDom = document.readyState !== "loading";
   var lFonts = !(document.fonts && document.fonts.ready);
   var lFlux = false;
   var lAvatar = false;
+  var lAudio = false;
   function hideLoader() {
     if (loaderGone || !loaderEl) return;
     loaderGone = true;
     var waitMs = reduceMotion ? 0 : Math.max(0, 400 - (performance.now() - loaderT0));
     window.setTimeout(function () {
       loaderEl.classList.add("done");
+      // trava do arrasto por 1,5s após o loader: tempo de sobra pro buffer assentar
+      dragLockUntil = performance.now() + 1500;
       window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 650);
     }, waitMs);
   }
-  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar) hideLoader(); }
+  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar && lAudio) hideLoader(); }
   function loaderFluxDone() {
     if (lFlux) return;
     lFlux = true;
@@ -58,6 +62,28 @@
     }
     if (!document.getElementById("fluxBg")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
+    // áudio também é gate: baixa junto com o loader e só libera com buffer folgado
+    function setAudio() { if (lAudio) return; lAudio = true; loaderCheck(); }
+    var a0 = document.getElementById("track");
+    if (a0) {
+      try { a0.load(); } catch (e) {}
+      var checkAudioBuf = function () {
+        try {
+          var bufEnd = 0;
+          if (a0.buffered && a0.buffered.length) bufEnd = a0.buffered.end(a0.buffered.length - 1);
+          if (a0.readyState >= 3 && bufEnd >= 6) setAudio();
+        } catch (e) {
+          setAudio();
+        }
+      };
+      a0.addEventListener("canplay", checkAudioBuf);
+      a0.addEventListener("timeupdate", checkAudioBuf);
+      a0.addEventListener("progress", checkAudioBuf);
+      checkAudioBuf();
+    } else {
+      setAudio();
+    }
+    window.setTimeout(setAudio, 2600);
     window.setTimeout(hideLoader, 3000);
     loaderCheck();
   }
@@ -668,6 +694,7 @@
     // abre pelo prompt ou pela faixa de baixo do card, sem precisar acertar o ponto
     document.addEventListener("pointerdown", function (e) {
       if (opened || startY !== null) return;
+      if (performance.now() < dragLockUntil) return;
       var t = e.target;
       if (t && t.closest && t.closest("a, button, input, textarea, select") && !t.closest("#enterBtn")) return;
       var cardForDrag = document.getElementById("card");
