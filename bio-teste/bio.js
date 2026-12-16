@@ -21,6 +21,10 @@
   var startY = null;
   var cStartY = null;
   var playPending = false;
+  // modo de avaliação visual (só bio-teste): ?buffering=1 força o estado
+  // loading do player de forma estável, sem baixar nem tocar áudio.
+  // Persiste até recarregar sem o parâmetro; arrastar continua normal.
+  var forceBuffering = /[?&]buffering=1(?:&|$)/.test(location.search);
   var typoWords = ["NO RACE", "NO NATION", "WEIRD", "NAVI", "PROTOCOL 7"];
   var typoIdx = 0;
   var typoRevealed = false;
@@ -39,6 +43,7 @@
   var audioWarm = false;
   // um dono só pro download: nunca recarrega por cima de play pendente ou playback
   function ensureLoaded(force) {
+    if (forceBuffering) return; // avaliação visual: nem baixa o áudio
     var a = document.getElementById("track");
     if (!a) return;
     if (a.readyState > 0 && a.networkState !== 3) { audioWarm = true; return; }
@@ -180,7 +185,9 @@
     if (bufferNoteTimer) { window.clearTimeout(bufferNoteTimer); bufferNoteTimer = null; }
     if (bufferNote) {
       bufferNote.hidden = true;
-      if (loading) {
+      if (loading && forceBuffering) {
+        bufferNote.hidden = false; // avaliação: microtexto visível de imediato
+      } else if (loading) {
         bufferNoteTimer = window.setTimeout(function () {
           if (playerState === "loading") bufferNote.hidden = false;
         }, 1500);
@@ -190,6 +197,7 @@
     else if (audio) paintProgress();
   }
   function setPlayerState(next, why) {
+    if (forceBuffering) next = "loading"; // estado forçado até recarregar
     if (playerState === next) { renderPlayer(); return; }
     playerState = next;
     dbg("state=" + next + (why ? " (" + why + ")" : ""));
@@ -203,6 +211,10 @@
     // compat: só o evento playing pode ligar; desligar vira paused
     if (playing) setPlayerState("playing", "setPlaying");
     else if (playerState === "playing" || playerState === "loading") setPlayerState("paused", "setPlaying off");
+  }
+  if (forceBuffering) {
+    if (audio) { try { audio.preload = "none"; audio.pause(); } catch (e) {} }
+    setPlayerState("loading", "forced-buffering");
   }
 
   function paintProgress() {
@@ -380,6 +392,7 @@
   }
 
   function attemptPlay(fromButton, isGesture) {
+    if (forceBuffering) { setPlayerState("loading", "forced-buffering"); return; }
     if (!audio) return;
     var gestureNow = !!isGesture || (navigator.userActivation && navigator.userActivation.isActive);
     dbg("play attempt paused=" + audio.paused + " rs=" + audio.readyState + " net=" + audio.networkState + " gest=" + gestureNow);
@@ -450,6 +463,7 @@
 
   if (audio && playBtn) {
     playBtn.addEventListener("click", function () {
+      if (forceBuffering) { setPlayerState("loading", "forced-buffering"); return; }
       if (playerState === "loading" || (audio.paused && playPending)) {
         // tocar durante o carregamento cancela a tentativa em vez de ignorar
         invalidatePlay();
