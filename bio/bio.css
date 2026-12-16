@@ -72,6 +72,7 @@ input[type="range"]:focus-visible {
   inset: 0;
   z-index: 60;
   overflow: hidden;
+  pointer-events: none;
   background: var(--bg);
   transition: opacity 0.6s ease, filter 0.6s ease, visibility 0s linear 0.6s;
   animation: loaderKill 0s linear 3.4s forwards;
@@ -548,6 +549,25 @@ body.playing .volume-control {
 }
 .volume-control input[type="range"]::-moz-range-progress { background: rgba(255, 255, 255, 0.95); }
 
+/* overlay de diagnóstico, só com ?debug na URL */
+#dbglog {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: 70;
+  max-width: 92vw;
+  max-height: 38vh;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(140, 170, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(2, 4, 10, 0.85);
+  color: #9db8ff;
+  font: 10px/1.5 ui-monospace, monospace;
+  white-space: pre-wrap;
+}
+
 .player-error {
   margin: 10px 2px 0;
   font-family: "IBM Plex Mono", ui-monospace, monospace;
@@ -765,7 +785,7 @@ body.playing .volume-control {
 }
 
 .under-card.dragging { transition: none; cursor: grabbing; }
-.under-card.is-open { touch-action: auto; cursor: default; }
+.under-card.is-open { touch-action: none; cursor: default; }
 
 .under-card .enter-sheet {
   position: static;
