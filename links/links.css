@@ -1,0 +1,337 @@
+:root {
+  color-scheme: dark;
+  --bg: #02040a;
+  --ink: #f2f4fb;
+  --sub: #a9b4cc;
+  --faint: #8fa0c4;
+  --royal: #1a2ffb;
+  --royal-bright: #6d87ff;
+  --cyan: #6ee7ff;
+  --silver: #c9d4e8;
+  --violet: #8b7cf6;
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-strong: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.14);
+  --ease: cubic-bezier(0.19, 1, 0.22, 1);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) #02040a;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+::selection { background: var(--royal); color: #fff; }
+
+a { color: inherit; text-decoration: none; }
+
+a:focus-visible {
+  outline: 3px solid var(--cyan);
+  outline-offset: 3px;
+}
+
+/* ---------- fundo: pôster CD + scrim + grain estático ---------- */
+
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(2, 4, 10, 0.52) 0%, rgba(2, 4, 10, 0.66) 42%, rgba(1, 2, 7, 0.92) 100%),
+    radial-gradient(110% 70% at 72% 18%, transparent 30%, rgba(1, 2, 7, 0.55) 100%),
+    url("/assets/hub/poster.webp") center 32% / cover no-repeat,
+    var(--bg);
+}
+
+.bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- palco + card ---------- */
+
+.stage {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  place-items: center;
+  padding: clamp(18px, 4vh, 40px) 16px clamp(22px, 4vh, 40px);
+}
+
+.card {
+  width: min(520px, 100%);
+  min-width: 0;
+  padding: clamp(26px, 6vw, 38px) clamp(20px, 6vw, 36px) 24px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  background: linear-gradient(165deg, rgba(18, 22, 42, 0.72), rgba(3, 5, 12, 0.68));
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 24px 70px rgba(0, 0, 0, 0.55),
+    0 18px 60px rgba(26, 47, 251, 0.16);
+  animation: rise 0.7s var(--ease) both;
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .card { background: rgba(5, 7, 14, 0.9); }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* ---------- perfil ---------- */
+
+.profile { text-align: center; }
+
+.avatar-wrap {
+  position: relative;
+  width: 116px;
+  height: 116px;
+  margin: 0 auto 16px;
+}
+
+.avatar-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -22px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(37, 99, 235, 0.5), rgba(26, 47, 251, 0.18) 55%, transparent 72%);
+  filter: blur(6px);
+  z-index: -1;
+}
+
+.avatar-ring {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 3px;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, var(--silver), #2563eb, var(--royal), var(--violet), var(--cyan), var(--silver));
+  overflow: hidden;
+  position: relative;
+}
+
+.avatar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #000;
+}
+
+.avatar-ring::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.38) 48%, rgba(110, 231, 255, 0.22) 55%, transparent 68%);
+  transform: translateX(-110%);
+  transition: transform 0.65s var(--ease);
+  pointer-events: none;
+}
+
+.profile:hover .avatar-ring::after { transform: translateX(110%); }
+
+h1 {
+  margin: 0;
+  font-size: clamp(30px, 8vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.handles {
+  margin: 8px 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: var(--sub);
+}
+
+.status {
+  margin: 10px 0 0;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 12px;
+  color: var(--faint);
+}
+
+.bio {
+  margin: 14px auto 0;
+  max-width: 36ch;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #dbe2f4;
+}
+
+.bio .dim { color: var(--sub); }
+
+/* ---------- sociais (ícones) ---------- */
+
+.socials {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin: 22px 0 4px;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: #dbe4f8;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  transition: transform 0.25s var(--ease), background 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+
+.icon-btn svg { width: 20px; height: 20px; }
+
+.icon-btn:hover {
+  transform: translateY(-2px);
+  background: rgba(26, 47, 251, 0.28);
+  border-color: rgba(190, 205, 255, 0.5);
+}
+
+/* ---------- botões de link ---------- */
+
+.links {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 11px;
+}
+
+.links li { animation: rise 0.6s var(--ease) both; }
+.links li:nth-child(1) { animation-delay: 0.05s; }
+.links li:nth-child(2) { animation-delay: 0.1s; }
+.links li:nth-child(3) { animation-delay: 0.15s; }
+.links li:nth-child(4) { animation-delay: 0.2s; }
+.links li:nth-child(5) { animation-delay: 0.25s; }
+.links li:nth-child(6) { animation-delay: 0.3s; }
+.links li:nth-child(7) { animation-delay: 0.35s; }
+.links li:nth-child(8) { animation-delay: 0.4s; }
+
+.link-btn {
+  min-height: 56px;
+  padding: 8px 18px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-radius: 16px;
+  background: var(--glass);
+  border: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  transition: transform 0.25s var(--ease), background 0.25s var(--ease), border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+
+.link-btn .ic {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  color: #c7d4f5;
+}
+
+.link-btn .ic svg { width: 22px; height: 22px; }
+
+.link-btn .mono-ic {
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 13px;
+  color: var(--faint);
+}
+
+.link-btn > span:nth-child(2) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.link-btn .arrow {
+  margin-left: auto;
+  flex: none;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 14px;
+  color: var(--faint);
+  transition: transform 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+.link-btn:hover {
+  transform: translateY(-2px);
+  background: var(--glass-strong);
+  border-color: rgba(190, 205, 255, 0.45);
+}
+
+.link-btn:hover .arrow { transform: translate(2px, -2px); color: var(--ink); }
+
+.link-btn:active { transform: translateY(0); }
+
+.link-btn.featured {
+  background: linear-gradient(120deg, rgba(26, 47, 251, 0.42), rgba(37, 99, 235, 0.2) 55%, rgba(139, 124, 246, 0.18));
+  border-color: rgba(140, 165, 255, 0.5);
+  box-shadow: 0 10px 34px rgba(26, 47, 251, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.link-btn.featured .ic { color: #fff; }
+
+/* ---------- rodapé ---------- */
+
+.foot {
+  margin-top: 22px;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--faint);
+}
+
+/* ---------- desktop: fundo respira mais ---------- */
+
+@media (min-width: 820px) {
+  .bg {
+    background-position: center 28%;
+  }
+  .card { padding-top: 42px; }
+  .link-btn { min-height: 58px; }
+}
+
+/* ---------- acessibilidade / redução ---------- */
+
+@media (prefers-reduced-transparency: reduce) {
+  .card { background: rgba(5, 7, 14, 0.94); }
+  .link-btn, .icon-btn { background: rgba(10, 13, 24, 0.92); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
