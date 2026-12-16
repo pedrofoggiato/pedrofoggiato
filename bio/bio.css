@@ -924,8 +924,9 @@ body.playing .volume-control {
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
 
-  /* no mobile quem borra é a cópia do fundo; backdrop-filter sobre canvas animado é o custo pesado */
-  .card, .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* o card da frente precisa do backdrop pra esconder o de trás; nos botões a cópia borrada basta */
+  .card { -webkit-backdrop-filter: blur(18px) saturate(80%); backdrop-filter: blur(18px) saturate(80%); }
+  .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card-flux-copy { filter: blur(12px) saturate(85%) brightness(0.8); }
   .btn-flux-copy { filter: blur(10px) saturate(85%) brightness(0.85); }
 
