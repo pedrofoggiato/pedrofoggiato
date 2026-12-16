@@ -926,7 +926,8 @@ body.playing .volume-control {
     bottom: -8vh;
     width: 148px;
     height: 34vh;
-    z-index: 0;
+    /* no mobile ela fica na frente de tudo (toque passa, é pointer-events:none) */
+    z-index: 40;
   }
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
