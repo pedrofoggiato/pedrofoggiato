@@ -163,6 +163,10 @@ input[type="range"]:focus-visible {
   background:
     linear-gradient(165deg, rgba(12, 18, 36, 0.3), rgba(5, 8, 20, 0.46)),
     rgba(6, 10, 24, 0.22);
+  /* fosco de verdade: borra tudo atrás do card, inclusive o under-card (DOM).
+     A cópia low-res do canvas sozinha não faz isso — foi o bug da v1 da teste. */
+  -webkit-backdrop-filter: blur(22px) saturate(80%);
+  backdrop-filter: blur(22px) saturate(80%);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.12),
     0 24px 70px rgba(0, 0, 0, 0.5);
@@ -170,6 +174,11 @@ input[type="range"]:focus-visible {
   transition: transform 0.3s ease-out;
 }
 
+
+/* sem backdrop-filter o card vai opaco (igual produção) */
+@supports not (backdrop-filter: blur(1px)) {
+  .card { background: rgba(5, 7, 14, 0.9); }
+}
 
 /* cópia borrada do fundo atrás do card — o js recorta o canvas aqui */
 .card-flux-copy {
@@ -636,6 +645,8 @@ body.playing .volume-control, body.player-open .volume-control {
   background:
     linear-gradient(165deg, rgba(12, 18, 36, 0.34), rgba(5, 8, 20, 0.42)),
     rgba(6, 10, 24, 0.24);
+  -webkit-backdrop-filter: blur(14px) saturate(85%);
+  backdrop-filter: blur(14px) saturate(85%);
   border: 1px solid var(--line);
   font-size: 16px;
   font-weight: 650;
@@ -789,6 +800,7 @@ body.playing .volume-control, body.player-open .volume-control {
 .under-card.is-open { touch-action: none; cursor: default; }
 
 /* durante o arrasto o fundo descansa: sem blur nem re-raster das cópias */
+body.dragging .card, body.dragging .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
 body.dragging .card-flux-copy, body.dragging .btn-flux-copy { filter: none; }
 body.dragging .avatar, body.dragging .sheet-chev { animation-play-state: paused; }
 
@@ -974,10 +986,13 @@ body.dragging .avatar, body.dragging .sheet-chev { animation-play-state: paused;
 
   /* card da frente: blur menor + fundo mais opaco escondendo o de trás com metade do custo */
   .card {
+    -webkit-backdrop-filter: blur(12px) saturate(80%);
+    backdrop-filter: blur(12px) saturate(80%);
     background:
       linear-gradient(165deg, rgba(12, 18, 36, 0.52), rgba(5, 8, 20, 0.68)),
       rgba(6, 10, 24, 0.42);
   }
+  .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
   .card-flux-copy { filter: saturate(85%) brightness(0.8); }
   .btn-flux-copy { filter: saturate(85%) brightness(0.85); }
 
