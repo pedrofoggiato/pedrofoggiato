@@ -1336,3 +1336,85 @@ body.peek-lain .lain-out {
   .devsecops-note { display: none; }
   .lain-stage, .lain-out { display: none; }
 }
+
+/* --- giroscópio: só transform, com will-change enquanto ativo.
+   A transição do card sai pra não brigar com o lerp do JS. --- */
+body.gyro-on .card { transition: none; will-change: transform; }
+body.gyro-on .bg { will-change: transform; }
+
+/* --- landscape de celular: cabe virado, sem scroll e sem cortar ---
+   O truque é usar a largura: perfil em linha, socials em grade 2x3 ao
+   lado, links em 3 colunas. Altura vira o recurso escasso, largura paga. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage { padding: 6px 18px; }
+  .stack { width: min(700px, 100%); }
+  .card {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    padding: 12px 20px;
+    border-radius: 20px;
+  }
+  .profile {
+    flex: 1;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    column-gap: 14px;
+    text-align: left;
+  }
+  .avatar-wrap {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    width: 56px;
+    height: 56px;
+    margin: 0;
+  }
+  .profile h1 { grid-column: 2; align-self: end; margin: 0; font-size: 24px; }
+  .profile .handles { grid-column: 2; margin-top: 2px; font-size: 10.5px; }
+  .profile .status { grid-column: 1 / -1; margin-top: 6px; font-size: 10.5px; }
+  .profile .bio { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
+  .socials {
+    flex: none;
+    display: grid;
+    grid-template-columns: repeat(2, 34px);
+    gap: 7px;
+    margin: 0;
+  }
+  .icon-btn { width: 34px; height: 34px; }
+  .icon-btn svg { width: 16px; height: 16px; }
+  .devsecops-note { display: none; }
+  .lain-stage, .lain-out { display: none; }
+  .under-card { width: min(96%, 660px); padding: 34px 14px 10px; }
+  .player { margin-top: 0; padding: 7px 12px; gap: 11px; border-radius: 14px; }
+  .cover-btn { width: 38px; height: 38px; }
+  .track-title { font-size: 14px; }
+  .progress-row { margin-top: 4px; }
+  .links { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; gap: 7px; }
+  .link-btn { min-height: 40px; padding: 5px 12px; gap: 9px; font-size: 13.5px; border-radius: 12px; }
+  .link-btn .ic { width: 19px; height: 19px; }
+  .link-btn .ic svg { width: 18px; height: 18px; }
+  .under-card .enter-sheet { margin-top: 6px; padding-top: 2px; }
+  .sheet-cta { min-height: 34px; padding: 2px 16px; font-size: 12px; }
+  .sheet-chev { width: 18px; height: 18px; }
+  .copyright { bottom: 7px; font-size: 9.5px; }
+}
+
+/* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
+   aperta mais um degrau em vez de cortar */
+@media (orientation: landscape) and (max-height: 400px) {
+  .card { padding: 9px 16px; gap: 14px; }
+  .profile { grid-template-columns: 44px 1fr; column-gap: 11px; }
+  .avatar-wrap { width: 44px; height: 44px; }
+  .profile h1 { font-size: 20px; }
+  .profile .status { margin-top: 4px; }
+  .profile .bio { font-size: 11.5px; line-height: 1.3; }
+  .socials { grid-template-columns: repeat(3, 30px); gap: 6px; }
+  .icon-btn { width: 30px; height: 30px; }
+  .icon-btn svg { width: 14px; height: 14px; }
+  .under-card { padding: 30px 12px 8px; }
+  .cover-btn { width: 32px; height: 32px; }
+  .link-btn { min-height: 34px; font-size: 12.5px; }
+  .sheet-cta { min-height: 30px; }
+}

@@ -817,6 +817,7 @@
         lainStage.classList.remove("dragging");
         setLainShift(currentTuck * 0.35);
       }
+      if (window.__bioGyroAsk) window.__bioGyroAsk();
       sheet.classList.add("prompt-hide");
       sheet.inert = true;
       document.body.classList.add("player-open");
@@ -1416,6 +1417,78 @@
       typoRotator.classList.add("typo-flip");
     }, 3400);
   }
+
+
+  /* giroscópio (só bio-teste): inclinação sutil do card + parallax leve do
+     fundo, só transform — nenhum blur recalculado por movimento.
+     Android: DeviceOrientationEvent direto, sem permissão. iOS 13+:
+     requestPermission() dentro do gesto de abrir (openCard chama
+     __bioGyroAsk); negou ou não suporta, a página segue igual.
+     Primeira leitura vira o neutro, lerp amacia, amplitude contida,
+     pausa durante o arrasto e desliga com prefers-reduced-motion. */
+  (function initGyro() {
+    if (reduceMotion) return;
+    if (!window.DeviceOrientationEvent) return;
+    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    var gyroCard = document.getElementById("card");
+    var gyroBg = document.querySelector(".bg");
+    if (!gyroCard) return;
+    var baseBeta = null, baseGamma = null;
+    var tgtX = 0, tgtY = 0, curX = 0, curY = 0, gyroRaf = null, attached = false;
+    function clamp(v, m) { return v < -m ? -m : (v > m ? m : v); }
+    function paintGyro() {
+      gyroRaf = null;
+      curX += (tgtX - curX) * 0.08;
+      curY += (tgtY - curY) * 0.08;
+      if (Math.abs(tgtX - curX) < 0.01) curX = tgtX;
+      if (Math.abs(tgtY - curY) < 0.01) curY = tgtY;
+      tiltCurX = curX;
+      tiltCurY = curY;
+      gyroCard.style.setProperty("transform",
+        "rotateX(" + curX.toFixed(2) + "deg) rotateY(" + curY.toFixed(2) + "deg)", "important");
+      if (gyroBg) gyroBg.style.transform =
+        "scale(1.06) translate3d(" + (-curY * 1.8).toFixed(1) + "px," + (curX * 1.8).toFixed(1) + "px,0)";
+      paintLain();
+      if (curX !== tgtX || curY !== tgtY) gyroRaf = requestAnimationFrame(paintGyro);
+    }
+    function queueGyro() { if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
+    function onOrient(e) {
+      if (e.beta === null || e.gamma === null) return;
+      if (startY !== null || cStartY !== null) return; // arrasto manda no gesto
+      if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; return; }
+      var dBeta = e.beta - baseBeta;
+      var dGamma = e.gamma - baseGamma;
+      var angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      var dx, dy;
+      if (angle === 90) { dx = -dBeta; dy = dGamma; }
+      else if (angle === -90 || angle === 270) { dx = dBeta; dy = -dGamma; }
+      else { dx = dGamma; dy = dBeta; }
+      if (Math.abs(dx) < 0.8) dx = 0;
+      if (Math.abs(dy) < 0.8) dy = 0;
+      tgtY = clamp(dx, 20) / 20 * 4.5;
+      tgtX = -clamp(dy, 20) / 20 * 3.5;
+      queueGyro();
+    }
+    function attachGyro() {
+      if (attached) return;
+      attached = true;
+      document.body.classList.add("gyro-on");
+      window.addEventListener("deviceorientation", onOrient, { passive: true });
+      window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; });
+    }
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+      var asked = false;
+      window.__bioGyroAsk = function () {
+        if (asked || attached) return;
+        asked = true;
+        DeviceOrientationEvent.requestPermission().then(function (res) {
+          if (res === "granted") attachGyro();
+        }).catch(function () {});
+      };
+    } else {
+      attachGyro();
+    }
+  })();
 
   var card = document.getElementById("card");
   if (
