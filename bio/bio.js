@@ -43,6 +43,7 @@
   var tCurrent = document.getElementById("tCurrent");
   var tDuration = document.getElementById("tDuration");
   var errorBox = document.getElementById("playerError");
+  var playerEl = document.querySelector(".player");
 
   function fmt(sec) {
     if (!isFinite(sec) || sec < 0) sec = 0;
@@ -51,8 +52,22 @@
     return m + ":" + (s < 10 ? "0" : "") + s;
   }
 
+  function setLoading(on) {
+    // player abre na hora; o "carregando" fica só no contador e no ícone
+    if (playerEl) {
+      playerEl.classList.toggle("is-loading", on);
+      playerEl.setAttribute("aria-busy", on ? "true" : "false");
+    }
+    if (on) { if (tCurrent) tCurrent.textContent = "···"; }
+    else if (audio) paintProgress();
+  }
+
   function setPlaying(playing) {
     document.body.classList.toggle("playing", playing);
+    if (!playing && volumeRow) {
+      volumeRow.classList.remove("vol-open");
+      if (volBtn) volBtn.setAttribute("aria-expanded", "false");
+    }
     iconPlay.hidden = playing;
     iconPause.hidden = !playing;
     playBtn.setAttribute("aria-pressed", playing ? "true" : "false");
@@ -74,6 +89,7 @@
 
   var volRange = document.getElementById("volRange");
   var volumeRow = document.getElementById("volumeRow");
+  var volBtn = document.getElementById("volBtn");
   var userVolume = 0.85;
   var fadeRaf = null;
   if (audio) audio.volume = userVolume;
@@ -99,9 +115,10 @@
   function tryPlay() {
     if (!audio || !audio.paused) return;
     errorBox.hidden = true;
+    setLoading(true);
     var pr = audio.play();
     if (pr && typeof pr.catch === "function") {
-      pr.catch(function () { errorBox.hidden = false; });
+      pr.catch(function () { setLoading(false); errorBox.hidden = false; });
     }
   }
 
@@ -109,9 +126,11 @@
     playBtn.addEventListener("click", function () {
       if (audio.paused) {
         errorBox.hidden = true;
+        setLoading(true);
         var p = audio.play();
         if (p && typeof p.catch === "function") {
           p.catch(function () {
+            setLoading(false);
             setPlaying(false);
             errorBox.hidden = false;
           });
@@ -121,6 +140,7 @@
       }
     });
 
+    audio.addEventListener("playing", function () { setLoading(false); });
     audio.addEventListener("play", function () {
       setPlaying(true);
 
@@ -133,7 +153,7 @@
     window.addEventListener("storage", function (e) {
       if (e.key === "pf_audio_playing" && !audio.paused) audio.pause();
     });
-    audio.addEventListener("pause", function () { setPlaying(false); });
+    audio.addEventListener("pause", function () { setLoading(false); setPlaying(false); });
     audio.addEventListener("loadedmetadata", function () {
       seek.max = audio.duration || 35;
       tDuration.textContent = fmt(audio.duration);
@@ -141,6 +161,7 @@
     });
     audio.addEventListener("timeupdate", paintProgress);
     audio.addEventListener("error", function () {
+      setLoading(false);
       setPlaying(false);
       errorBox.hidden = false;
     });
@@ -168,6 +189,23 @@
         paintVol();
       });
     }
+
+    // volume nasce recolhido (só o ícone); ícone/outside alterna a barrinha
+    function setVolOpen(on) {
+      if (!volumeRow) return;
+      volumeRow.classList.toggle("vol-open", on);
+      if (volBtn) volBtn.setAttribute("aria-expanded", on ? "true" : "false");
+    }
+    if (volBtn) {
+      volBtn.addEventListener("click", function () {
+        setVolOpen(!volumeRow.classList.contains("vol-open"));
+      });
+    }
+    document.addEventListener("pointerdown", function (e) {
+      if (!volumeRow || !volumeRow.classList.contains("vol-open")) return;
+      if (e.target && volumeRow.contains(e.target)) return;
+      setVolOpen(false);
+    });
   }
 
   var underCard = document.getElementById("underCard");
@@ -208,6 +246,13 @@
 
     function setPeek(on) {
       if (!stackForLain) return;
+      if (on) {
+        // a lain grande só baixa quando o peek abre, não na entrada
+        var im = document.querySelector(".lain-out-img");
+        if (im && im.dataset.src && im.getAttribute("src") !== im.dataset.src) {
+          im.src = im.dataset.src;
+        }
+      }
       stackForLain.classList.toggle("peek-lain", on);
       document.body.classList.toggle("peek-lain", on);
     }
@@ -251,14 +296,19 @@
       return Math.max(120, underCard.offsetHeight - PEEK - 30);
     }
 
-    function clipUnder() {
+    function leakBase() {
       var cardEl = document.getElementById("card");
-      if (!cardEl) return;
+      if (!cardEl) return 0;
       var ur = underCard.getBoundingClientRect();
       var cr = cardEl.getBoundingClientRect();
       // os +8px escondem a fresta entre um card e o outro
-      var leak = cr.top + 8 - ur.top;
+      return cr.top + 8 - ur.top;
+    }
+    function setClip(leak) {
       underCard.style.clipPath = leak > 0 ? "inset(" + leak.toFixed(1) + "px 0px 0px 0px)" : "inset(0px 0px 0px 0px)";
+    }
+    function clipUnder() {
+      setClip(leakBase());
     }
     function applyTuck() {
       if (opened) return;
@@ -313,26 +363,42 @@
     var grabBase = 0;
     var teaseOffset = 0;
     var teaseTimer = null;
-    underCard.addEventListener("pointerdown", function (e) {
-      if (opened) return;
+    var dragLeak0 = 0;
+
+    function inRect(x, y, r, up, down, side) {
+      return x >= r.left - side && x <= r.right + side && y >= r.top - up && y <= r.bottom + down;
+    }
+
+    // abre pelo prompt ou pela faixa de baixo do card, sem precisar acertar o ponto
+    document.addEventListener("pointerdown", function (e) {
+      if (opened || startY !== null) return;
+      var t = e.target;
+      if (t && t.closest && t.closest("a, button, input, textarea, select") && !t.closest("#enterBtn")) return;
+      var cardForDrag = document.getElementById("card");
+      var cardR = cardForDrag ? cardForDrag.getBoundingClientRect() : null;
+      var sheetR = sheet.getBoundingClientRect();
+      var ok = inRect(e.clientX, e.clientY, sheetR, 110, 28, 28);
+      if (!ok && cardR) ok = e.clientY >= cardR.bottom - 150 && inRect(e.clientX, e.clientY, cardR, 0, 40, 24);
+      if (!ok) return;
       window.clearTimeout(teaseTimer);
       grabBase = teaseOffset;
       teaseOffset = 0;
       startY = e.clientY;
       dragDy = 0;
+      dragLeak0 = leakBase();
       underCard.classList.add("dragging");
       if (stackEl) stackEl.classList.add("dragging");
       if (lainStage) lainStage.classList.add("dragging");
-      try { underCard.setPointerCapture(e.pointerId); } catch (err) {}
     });
-    underCard.addEventListener("pointermove", function (e) {
+    window.addEventListener("pointermove", function (e) {
       if (startY === null || opened) return;
       dragDy = Math.max(0, e.clientY - startY);
       underCard.style.transform = "translateY(" + (-currentTuck + grabBase + dragDy) + "px)";
       if (stackEl) stackEl.style.transform = "translateY(" + (-dragDy / 2) + "px)";
-      clipUnder();
+      // clip pela base medida no toque: nada de reler layout a cada frame
+      setClip(dragLeak0 - dragDy);
       setLainShift(dragDy * 0.35);
-    });
+    }, { passive: true });
     function endDrag() {
       if (startY === null) return;
       var wasDrag = dragDy;
@@ -342,7 +408,7 @@
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
       if (lainStage) lainStage.classList.remove("dragging");
-      if (wasDrag > 70) {
+      if (wasDrag > 60) {
         openCard();
       } else {
         if (stackEl) stackEl.style.transform = "";
@@ -350,8 +416,8 @@
         applyTuck();
       }
     }
-    underCard.addEventListener("pointerup", endDrag);
-    underCard.addEventListener("pointercancel", endDrag);
+    window.addEventListener("pointerup", endDrag);
+    window.addEventListener("pointercancel", endDrag);
     if (enterBtn) enterBtn.addEventListener("click", openCard);
 
     document.addEventListener("pointerdown", function () {
@@ -386,29 +452,41 @@
     if (closeHandle) {
       var cStartY = null;
       var cDy = 0;
-      closeHandle.addEventListener("pointerdown", function (e) {
-        if (!opened) return;
+      var closeLeak0 = 0;
+      // fecha pelo handle (área grande) ou pelo topo do undercard, fora dos controles
+      document.addEventListener("pointerdown", function (e) {
+        if (!opened || cStartY !== null) return;
+        var t = e.target;
+        if (t && t.closest) {
+          if (t.closest("a, input, textarea, select")) return;
+          if (t.closest("button") && !t.closest("#closeHandle")) return;
+        }
+        var hr = closeHandle.getBoundingClientRect();
+        var ur = underCard.getBoundingClientRect();
+        var ok = inRect(e.clientX, e.clientY, hr, 52, 52, 44) ||
+          (e.clientY >= ur.top - 8 && e.clientY <= ur.top + 120 && e.clientX >= ur.left - 16 && e.clientX <= ur.right + 16);
+        if (!ok) return;
         cStartY = e.clientY;
         cDy = 0;
+        closeLeak0 = leakBase();
         underCard.classList.add("dragging");
         if (stackEl) stackEl.classList.add("dragging");
         if (lainStage) lainStage.classList.add("dragging");
-        try { closeHandle.setPointerCapture(e.pointerId); } catch (err) {}
       });
-      closeHandle.addEventListener("pointermove", function (e) {
+      window.addEventListener("pointermove", function (e) {
         if (cStartY === null || !opened) return;
         cDy = Math.min(0, e.clientY - cStartY);
         underCard.style.transform = "translateY(" + cDy + "px)";
         if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2 - cDy / 2) + "px)";
-        clipUnder();
+        setClip(closeLeak0 - cDy);
         setLainShift(currentTuck * 0.35 + cDy * 0.35);
-      });
+      }, { passive: true });
       function endCloseDrag() {
         if (cStartY === null) return;
         var wasUp = cDy;
         cStartY = null;
         cDy = 0;
-        if (wasUp < -70) {
+        if (wasUp < -60) {
           closeCard();
         } else {
           underCard.classList.remove("dragging");
@@ -420,15 +498,17 @@
           setLainShift(currentTuck * 0.35);
         }
       }
-      closeHandle.addEventListener("pointerup", endCloseDrag);
-      closeHandle.addEventListener("pointercancel", endCloseDrag);
+      window.addEventListener("pointerup", endCloseDrag);
+      window.addEventListener("pointercancel", endCloseDrag);
       closeHandle.addEventListener("click", closeCard);
     }
 
+    var teaseLeak0 = 0;
     function scheduleTease() {
       if (opened || reduceMotion) return;
       teaseTimer = window.setTimeout(function () {
         if (opened || startY !== null || document.hidden) { scheduleTease(); return; }
+        teaseLeak0 = leakBase();
         underCard.classList.add("teasing");
         var t0 = performance.now();
         var dur = 1100;
@@ -450,7 +530,7 @@
 
           teaseOffset = 22 * Math.sin(Math.PI * p) * (1 - 0.25 * p);
           underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
-          clipUnder();
+          setClip(teaseLeak0 - teaseOffset);
           window.requestAnimationFrame(step);
         }
         window.requestAnimationFrame(step);
@@ -540,9 +620,11 @@
     };
 
     el.addEventListener("pointerenter", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       hovering = true; mx = e.clientX; my = e.clientY; measure(); kick();
     });
     el.addEventListener("pointermove", function (e) {
+      if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
       mx = e.clientX; my = e.clientY;
       if (!raf) { measure(); kick(); }
     });
@@ -676,8 +758,9 @@
       });
       var cardElCopy = document.getElementById("card");
 
+      var coarsePointer = window.matchMedia("(pointer: coarse)").matches;
       function sizeFlux() {
-        var scale = Math.min(window.devicePixelRatio || 1, 1.5) * 0.75;
+        var scale = Math.min(window.devicePixelRatio || 1, 1.5) * (coarsePointer ? 0.5 : 0.75);
         fluxCanvas.width = Math.max(2, Math.round(window.innerWidth * scale));
         fluxCanvas.height = Math.max(2, Math.round(window.innerHeight * scale));
         fgl.viewport(0, 0, fluxCanvas.width, fluxCanvas.height);
@@ -725,17 +808,25 @@
         fSwirlT0 = fluxT0;
         drawFlux(fluxT0 + 2000);
       } else {
+        var fluxLastDraw = 0;
         (function fluxLoop(now) {
-          drawFlux(now);
+          // mobile: ~30fps já basta pras linhas, metade do custo
+          if (!coarsePointer || now - fluxLastDraw >= 33) {
+            fluxLastDraw = now;
+            drawFlux(now);
+          }
           requestAnimationFrame(fluxLoop);
         })(fluxT0);
       }
+      // fundo não reage a dedo: toque é só pro arraste dos cards
       window.addEventListener("pointermove", function (e) {
+        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
         fMouseX = e.clientX / window.innerWidth;
         fMouseY = 1 - e.clientY / window.innerHeight;
         fgl.uniform1f(fuMouseOn, 1);
       });
       window.addEventListener("pointerdown", function (e) {
+        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
         fSwirlX = e.clientX / window.innerWidth;
         fSwirlY = 1 - e.clientY / window.innerHeight;
         fSwirlT0 = performance.now();

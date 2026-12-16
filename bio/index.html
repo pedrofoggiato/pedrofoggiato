@@ -10,8 +10,10 @@
     <title>pdr0 — links</title>
     <meta name="description" content="somewhere in the wired · computing, etc. — composições, spotify, github, lab 001 e contato de pedrofoggiato." />
     <link rel="canonical" href="https://pedrofoggiato.com/bio/" />
-    <link rel="icon" href="/assets/hub/avatar-cd.webp" type="image/webp" />
-    <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png" />
+    <link rel="icon" href="/assets/hub/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/assets/hub/favicon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/assets/hub/favicon-16.png" />
+    <link rel="apple-touch-icon" href="/assets/hub/favicon-180.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
@@ -29,7 +31,7 @@
     <meta name="twitter:title" content="pdr0 — links" />
     <meta name="twitter:description" content="somewhere in the wired · computing, etc." />
     <meta name="twitter:image" content="https://pedrofoggiato.com/assets/hub/og-links.jpg" />
-    <link rel="stylesheet" href="/bio/bio.css?v=105" />
+    <link rel="stylesheet" href="/bio/bio.css?v=106" />
     <noscript><style>.enter-sheet { display: none !important; } .under-card { transform: none !important; }</style></noscript>
   </head>
   <body>
@@ -62,7 +64,7 @@
     </div>
 
     <div class="lain-out" id="lainOut" aria-hidden="true">
-      <img class="lain-out-img" src="/assets/hub/lain-glitch2.webp" alt="" width="281" height="410" loading="lazy" decoding="async" />
+      <img class="lain-out-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-src="/assets/hub/lain-glitch2.webp" alt="" width="281" height="410" decoding="async" />
     </div>
 
     <main class="stage">
@@ -78,7 +80,7 @@
         <header class="profile">
           <div class="avatar-wrap">
             <span class="avatar-ring">
-              <img class="avatar" src="/assets/hub/avatar-cd.webp" alt="" width="116" height="116" fetchpriority="high" />
+              <img class="avatar" src="/assets/hub/avatar-cd.webp" srcset="/assets/hub/avatar-cd-160.webp 160w, /assets/hub/avatar-cd.webp 480w" sizes="(max-width: 640px) 74px, 116px" alt="" width="116" height="116" fetchpriority="high" />
             </span>
           </div>
 
@@ -131,7 +133,10 @@
               <span class="t" id="tDuration">0:37</span>
             </div>
           </div>
-          <audio id="track" preload="none" loop src="/assets/hub/audio-faixa.mp3"></audio>
+          <audio id="track" preload="none" loop>
+            <source src="/assets/hub/audio-faixa.opus" type="audio/ogg" />
+            <source src="/assets/hub/audio-faixa.mp3" type="audio/mpeg" />
+          </audio>
         </section>
         <p class="player-error" id="playerError" role="status" hidden>não carregou o trecho — abre no youtube ali embaixo :)</p>
 
@@ -181,12 +186,14 @@
     </main>
 
     <div class="volume-control" id="volumeRow">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      <button class="volume-btn" id="volBtn" type="button" aria-label="Mostrar controle de volume" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor" stroke="none"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>
+      </button>
       <input type="range" id="volRange" min="0" max="100" step="1" value="85" aria-label="Volume da música" />
     </div>
 
     <p class="copyright scramble-text">© <span id="copyYear">2026</span> pedrofoggiato</p>
 
-    <script src="/bio/bio.js?v=56" defer></script>
+    <script src="/bio/bio.js?v=57" defer></script>
   </body>
 </html>

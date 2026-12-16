@@ -49,6 +49,7 @@ input[type="range"]:focus-visible {
 .bg {
   position: fixed;
   inset: 0;
+  contain: layout paint;
   z-index: 0;
   background:
     radial-gradient(120% 90% at 50% 8%, transparent 42%, rgba(4, 8, 24, 0.34) 100%),
@@ -292,7 +293,7 @@ h1 {
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: url("/assets/hub/player-bg.webp") center 42% / cover no-repeat;
+  background: url("/assets/hub/player-bg-800.webp") center 42% / cover no-repeat;
   filter: saturate(0.3) brightness(0.72) contrast(1.08);
 }
 
@@ -336,7 +337,10 @@ h1 {
   inset: 0;
   margin: auto;
   filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.7));
+  transition: opacity 0.25s ease;
 }
+
+.player.is-loading .cover-btn svg { opacity: 0.3; }
 .cover-btn svg[hidden] { display: none !important; }
 
 .cover-btn:hover { transform: scale(1.04); }
@@ -426,13 +430,13 @@ input[type="range"]::-moz-range-thumb {
 
 .volume-control {
   position: fixed;
-  top: 16px;
-  left: 16px;
+  top: 14px;
+  left: 14px;
   z-index: 5;
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 6px 4px;
+  gap: 2px;
+  padding: 2px;
   background: none;
   border: none;
   color: #ffffff;
@@ -452,10 +456,36 @@ body.playing .volume-control {
   transition: opacity 0.4s ease, transform 0.4s var(--ease), visibility 0s;
 }
 
+.volume-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
 .volume-control svg { width: 17px; height: 17px; flex: none; }
 .volume-control.muted svg { opacity: 0.45; }
 
-.volume-control input[type="range"] { flex: none; width: 110px; }
+/* barrinha só aparece quando abre pelo ícone */
+.volume-control input[type="range"] {
+  flex: none;
+  width: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition: width 0.3s var(--ease), opacity 0.25s ease, visibility 0s linear 0.3s;
+}
+.volume-control.vol-open input[type="range"] {
+  width: 110px;
+  opacity: 1;
+  visibility: visible;
+  transition: width 0.3s var(--ease), opacity 0.25s ease 0.05s, visibility 0s;
+}
 .volume-control input[type="range"]::-webkit-slider-runnable-track {
   background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) var(--fill, 85%), rgba(255, 255, 255, 0.25) var(--fill, 85%));
 }
@@ -658,7 +688,7 @@ body.playing .volume-control {
 
 .stack.dragging { transition: none; }
 
-.card { z-index: 2; }
+.card { z-index: 2; touch-action: none; }
 
 .under-card {
   position: relative;
@@ -737,8 +767,8 @@ body.playing .volume-control {
   left: 50%;
   translate: -50% 6px;
   z-index: 3;
-  padding: 12px 28px;
-  min-height: 44px;
+  padding: 20px 48px;
+  min-height: 56px;
   display: grid;
   place-items: center;
   background: none;
@@ -870,6 +900,13 @@ body.playing .volume-control {
   }
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
+
+  /* blur menor no mobile: mesma cara, custo menor */
+  .card { -webkit-backdrop-filter: blur(12px) saturate(80%); backdrop-filter: blur(12px) saturate(80%); }
+  .card-flux-copy { filter: blur(10px) saturate(85%) brightness(0.8); }
+  .btn-flux-copy { filter: blur(9px) saturate(85%) brightness(0.85); }
+
+  .copyright { left: 16px; right: auto; }
 
 }
 
