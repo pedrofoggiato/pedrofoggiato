@@ -922,7 +922,16 @@
       stackEl.style.setProperty("--tease-x", (hintPx || 0).toFixed(1) + "px");
       stackEl.style.setProperty("--hint-opacity", String(Math.max(0, Math.min(1, 1 - p * 1.6))));
       stackEl.style.setProperty("--handle-x", (closedShiftPx * (1 - p)).toFixed(1) + "px");
-      /* Lain fixa na extremidade direita: não anda no arraste */
+      /* Lain acompanha o gesto: fechado ela fica mais pra esquerda,
+         perto da fresta; conforme arrasta/abre, anda pra direita até
+         a extremidade (o lugar devido dela), sem sair da base.
+         No tease ela respira junto, a 0.35 do pulso. */
+      if (lainStage) {
+        var lainTravel = Math.min(64, Math.max(40, stackWPx * 0.07));
+        lainStage.style.setProperty("--lain-x",
+          (-lainTravel * (1 - p) + (lainTeasePx || 0) * 0.35).toFixed(1) + "px");
+        paintLain();
+      }
     }
     /* mesma curva das transições CSS do painel/stack: sem isso a
        barrinha atrasava até ~60px da borda no meio do abrir/fechar */

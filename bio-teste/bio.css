@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 16;
+  --bio-v: 17;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -1471,21 +1471,27 @@ body.gyro-on .bg { will-change: transform; }
      conteúdo. O JS a move em X acompanhando tease/arraste/abrir/fechar. */
   .lain-out { display: none; }
   .lain-stage {
-    --lain-w: min(111px, calc(14vw - 16px));
+    /* presença de personagem em pé no canto, não adesivo flutuando:
+       altura até 88svh (teto de largura 17,5vw pra não invadir o
+       painel aberto nem a barrinha) e pés apoiados na base da tela,
+       como no portrait — o corte do asset sai por baixo da tela.
+       Fechado ela nasce deslocada pra esquerda (--lain-x) e o JS a
+       leva pra extremidade direita conforme o arraste abre. */
+    --lain-w: min(calc(88svh * 196 / 381), 17.5vw);
+    --lain-x: -56px;
     display: block;
     position: fixed;
     left: auto;
-    /* encostada na extremidade direita: o asset tem 36px transparentes
+    /* extremidade direita no aberto: o asset tem 36px transparentes
        à direita (18,4% de 196px); -0.16 joga só o transparente pra
-       fora e o cabelo encosta a ~2px da borda, fechado e aberto */
+       fora e o cabelo encosta a ~2px da borda, sem cortar */
     right: calc(var(--lain-w) * -0.16);
-    bottom: 59px;
+    bottom: -6px;
     width: var(--lain-w);
     height: auto;
     aspect-ratio: 196 / 381;
-    max-height: 56svh;
     z-index: 0;
-    transform-origin: right center;
+    transform-origin: right bottom;
     transition: none;
   }
   .lain-stage .lain {
