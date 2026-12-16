@@ -155,9 +155,23 @@
   var playPending = false;
   var wantPlay = false;
   if (audio) {
-    // browser sem opus: larga o source errado antes de baixar qualquer coisa
+    // opus só entra se o navegador confirmar suporte forte; senão mp3 direto (webview antiga não hesita)
     var opusSrc = audio.querySelector('source[type^="audio/ogg"]');
-    if (opusSrc && audio.canPlayType('audio/ogg; codecs="opus"') === "") opusSrc.remove();
+    if (opusSrc && audio.canPlayType('audio/ogg; codecs="opus"') !== "probably") {
+      opusSrc.remove();
+      opusSrc = null;
+    }
+    // se o opus falhar na prática (webview que diz maybe), cai pro mp3 sem o usuário perceber
+    var mp3FallbackTried = false;
+    if (opusSrc) {
+      opusSrc.addEventListener("error", function () {
+        if (mp3FallbackTried) return;
+        mp3FallbackTried = true;
+        opusSrc.remove();
+        playPending = false;
+        try { audio.load(); } catch (e) {}
+      });
+    }
     // download começa no primeiro toque ou, no máximo, em idle após o load
     var audioWarm = false;
     function warmAudio() {
@@ -166,6 +180,7 @@
       try { audio.load(); } catch (e) {}
     }
     document.addEventListener("pointerdown", warmAudio);
+    document.addEventListener("touchstart", warmAudio, { passive: true });
     window.addEventListener("load", function () { window.setTimeout(warmAudio, 800); });
   }
 
@@ -507,8 +522,9 @@
     window.addEventListener("pointercancel", endDrag);
     if (enterBtn) enterBtn.addEventListener("click", openCard);
 
+    // qualquer toque com o card aberto retenta o play que o navegador barrou
     document.addEventListener("pointerdown", function () {
-      if (opened && audio.paused && performance.now() - openedAt < 5000) tryPlay();
+      if (opened && audio.paused && wantPlay) tryPlay();
     });
 
     var closeHandle = document.getElementById("closeHandle");
