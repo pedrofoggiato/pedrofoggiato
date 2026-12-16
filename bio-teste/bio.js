@@ -750,6 +750,26 @@
     var PEEK = 132;
     var openedAt = 0;
     var currentTuck = 240;
+    /* landscape: dois painéis lado a lado, arraste pro lado (direção do
+       Pedro). Portrait segue arraste pra baixo, sem mudança. */
+    var landscapeMQ = window.matchMedia("(orientation: landscape) and (max-height: 500px)");
+    function isLandscape() { return landscapeMQ.matches; }
+    function landscapeClosedShift() {
+      var cardEl = document.getElementById("card");
+      if (!cardEl) return 0;
+      // fechado: painel direito atrás do esquerdo, fresta de 30px à direita
+      return (cardEl.offsetLeft + cardEl.offsetWidth + 30) -
+        (underCard.offsetLeft + underCard.offsetWidth);
+    }
+    function syncHint() {
+      if (enterBtn) enterBtn.setAttribute("aria-label", isLandscape()
+        ? "Arraste para o lado ou toque para entrar: tocar a música e revelar os links"
+        : "Arraste para baixo ou toque para entrar: tocar a música e revelar os links");
+      var ch = document.getElementById("closeHandle");
+      if (ch) ch.setAttribute("aria-label", isLandscape()
+        ? "Arraste para o lado ou toque para fechar a música e os links"
+        : "Arraste para cima ou toque para fechar a música e os links");
+    }
 
     function tuckOffset() {
       return Math.max(120, underCard.offsetHeight - PEEK - 30);
@@ -767,10 +787,17 @@
       underCard.style.clipPath = leak > 0 ? "inset(" + leak.toFixed(1) + "px 0px 0px 0px)" : "inset(0px 0px 0px 0px)";
     }
     function clipUnder() {
+      if (isLandscape()) { setClip(0); return; }
       setClip(leakBase());
     }
     function applyTuck() {
       if (opened) return;
+      if (isLandscape()) {
+        underCard.style.transform = "translateX(" + landscapeClosedShift() + "px)";
+        underCard.style.marginBottom = "0px";
+        setClip(0);
+        return;
+      }
       var tuck = tuckOffset();
       underCard.style.transform = "translateY(" + (-tuck) + "px)";
       currentTuck = tuck;
@@ -779,11 +806,26 @@
       underCard.style.marginBottom = (-tuck) + "px";
     }
     applyTuck();
+    syncHint();
     function placeHandle() {
       var ch = document.getElementById("closeHandle");
-      if (ch && opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheet.offsetHeight - 10) + "px";
+      if (!ch) return;
+      if (isLandscape()) { ch.style.top = ""; return; }
+      if (opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheet.offsetHeight - 10) + "px";
     }
-    window.addEventListener("resize", function () { applyTuck(); placeHandle(); });
+    window.addEventListener("resize", function () {
+      syncHint();
+      if (opened) {
+        // girou com o painel aberto: reposiciona no eixo certo
+        underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+        if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
+        underCard.style.marginBottom = isLandscape() ? "0px" : (-currentTuck) + "px";
+        clipUnder();
+      } else {
+        applyTuck();
+      }
+      placeHandle();
+    });
     window.addEventListener("load", applyTuck);
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyTuck);
 
@@ -804,8 +846,8 @@
       underCard.classList.remove("dragging");
       if (stackEl) stackEl.classList.remove("dragging");
 
-      underCard.style.transform = "translateY(0px)";
-      if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2) + "px)";
+      underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+      if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
       underCard.classList.add("is-open");
 
       sheet.style.maxHeight = sheet.offsetHeight + "px";
@@ -826,6 +868,8 @@
     }
 
     var dragDy = 0;
+    var dragDx = 0;
+    var startX = null;
     var grabBase = 0;
     var teaseOffset = 0;
     var teaseTimer = null;
@@ -847,7 +891,13 @@
       var cardR = cardForDrag ? cardForDrag.getBoundingClientRect() : null;
       var sheetR = sheet.getBoundingClientRect();
       var ok = inRect(e.clientX, e.clientY, sheetR, 110, 28, 28);
-      if (!ok && cardR) ok = e.clientY >= cardR.bottom - 150 && inRect(e.clientX, e.clientY, cardR, 0, 40, 24);
+      if (!ok && cardR && isLandscape()) {
+        // landscape: arrasta pro lado a partir do painel esquerdo ou da fresta
+        var underR = underCard.getBoundingClientRect();
+        ok = inRect(e.clientX, e.clientY, cardR, 24, 24, 24) ||
+          inRect(e.clientX, e.clientY, underR, 24, 24, 24);
+      }
+      if (!ok && cardR && !isLandscape()) ok = e.clientY >= cardR.bottom - 150 && inRect(e.clientX, e.clientY, cardR, 0, 40, 24);
       if (!ok) return;
       window.clearTimeout(teaseTimer);
       if (teaseRaf) { cancelAnimationFrame(teaseRaf); teaseRaf = null; }
@@ -855,18 +905,27 @@
       grabBase = teaseOffset;
       teaseOffset = 0;
       startY = e.clientY;
+      startX = e.clientX;
       openPid = e.pointerId;
       dragDy = 0;
+      dragDx = 0;
       dragLeak0 = leakBase();
       underCard.classList.add("dragging");
       if (stackEl) stackEl.classList.add("dragging");
       if (lainStage) lainStage.classList.add("dragging");
     });
     var dragPendingY = null;
+    var dragPendingX = null;
     var dragRafId = null;
     function applyOpenDrag() {
       dragRafId = null;
       if (startY === null || opened || dragPendingY === null) return;
+      if (isLandscape()) {
+        var shift = landscapeClosedShift();
+        dragDx = Math.min(-shift, Math.max(0, dragPendingX - startX));
+        underCard.style.transform = "translateX(" + (shift + dragDx) + "px)";
+        return;
+      }
       dragDy = Math.max(0, dragPendingY - startY);
       underCard.style.transform = "translateY(" + (-currentTuck + grabBase + dragDy) + "px)";
       if (stackEl) stackEl.style.transform = "translateY(" + (-dragDy / 2) + "px)";
@@ -878,20 +937,25 @@
       if (startY === null || opened) return;
       if (openPid !== null && e.pointerId !== openPid) return;
       dragPendingY = e.clientY;
+      dragPendingX = e.clientX;
       if (!dragRafId) dragRafId = requestAnimationFrame(applyOpenDrag);
     }, { passive: true });
     function endDrag(e) {
       if (startY === null) return;
       if (openPid !== null && e && e.pointerId !== openPid) return;
       if (dragPendingY !== null) dragDy = Math.max(0, dragPendingY - startY);
+      if (dragPendingX !== null && startX !== null) dragDx = Math.max(0, dragPendingX - startX);
       if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = null; }
       dragPendingY = null;
-      var wasDrag = dragDy;
+      dragPendingX = null;
+      var wasDrag = isLandscape() ? dragDx : dragDy;
       var cancelled = !!(e && e.type === "pointercancel");
       var lockedNow = performance.now() < dragLockUntil;
       startY = null;
+      startX = null;
       openPid = null;
       dragDy = 0;
+      dragDx = 0;
       grabBase = 0;
       document.body.classList.remove("dragging");
       underCard.classList.remove("dragging");
@@ -949,7 +1013,9 @@
         lainStage.classList.remove("dragging");
         setLainShift(0);
       }
-      underCard.style.transform = "translateY(" + (-currentTuck) + "px)";
+      underCard.style.transform = isLandscape()
+        ? "translateX(" + landscapeClosedShift() + "px)"
+        : "translateY(" + (-currentTuck) + "px)";
       clipUnder();
       fadeOutThenPause();
       wantPlay = false;
@@ -965,6 +1031,8 @@
     }
     if (closeHandle) {
       var cDy = 0;
+      var cDx = 0;
+      var cStartX = null;
       var closeLeak0 = 0;
       var closePid = null;
       var cPressDownMoved = false;
@@ -980,9 +1048,13 @@
         var hr = closeHandle.getBoundingClientRect();
         var ur = underCard.getBoundingClientRect();
         var ok = inRect(e.clientX, e.clientY, hr, 64, 64, 56) ||
-          (e.clientY >= ur.top - 16 && e.clientY <= ur.top + 160 && e.clientX >= ur.left - 24 && e.clientX <= ur.right + 24);
+          (isLandscape()
+            ? (e.clientX >= ur.left - 16 && e.clientX <= ur.left + 72 && e.clientY >= ur.top - 24 && e.clientY <= ur.bottom + 24)
+            : (e.clientY >= ur.top - 16 && e.clientY <= ur.top + 160 && e.clientX >= ur.left - 24 && e.clientX <= ur.right + 24));
         if (!ok) return;
         cStartY = e.clientY;
+        cStartX = e.clientX;
+        cDx = 0;
         closePid = e.pointerId;
         cPressDownMoved = false;
         cDy = 0;
@@ -993,10 +1065,16 @@
         if (lainStage) lainStage.classList.add("dragging");
       });
       var closePendingY = null;
+      var closePendingX = null;
       var closeRafId = null;
       function applyCloseDrag() {
         closeRafId = null;
         if (cStartY === null || !opened || closePendingY === null) return;
+        if (isLandscape()) {
+          cDx = Math.max(landscapeClosedShift(), Math.min(0, closePendingX - cStartX));
+          underCard.style.transform = "translateX(" + cDx + "px)";
+          return;
+        }
         cDy = Math.min(0, closePendingY - cStartY);
         underCard.style.transform = "translateY(" + cDy + "px)";
         if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2 - cDy / 2) + "px)";
@@ -1008,6 +1086,7 @@
         if (closePid !== null && e.pointerId !== closePid) return;
         if (e.clientY - cStartY > 10) cPressDownMoved = true;
         closePendingY = e.clientY;
+        closePendingX = e.clientX;
         if (!closeRafId) closeRafId = requestAnimationFrame(applyCloseDrag);
       }, { passive: true });
       function endCloseDrag(e) {
@@ -1017,13 +1096,17 @@
           if (closePendingY - cStartY > 10) cPressDownMoved = true;
           cDy = Math.min(0, closePendingY - cStartY);
         }
+        if (closePendingX !== null && cStartX !== null) cDx = Math.min(0, closePendingX - cStartX);
         if (closeRafId) { cancelAnimationFrame(closeRafId); closeRafId = null; }
         closePendingY = null;
-        var wasUp = cDy;
+        closePendingX = null;
+        var wasUp = isLandscape() ? cDx : cDy;
         var cancelled = !!(e && e.type === "pointercancel");
         cStartY = null;
+        cStartX = null;
         closePid = null;
         cDy = 0;
+        cDx = 0;
         document.body.classList.remove("dragging");
         if (!cancelled && wasUp < -60) {
           closeCard();
@@ -1034,10 +1117,10 @@
           underCard.classList.remove("dragging");
           if (stackEl) stackEl.classList.remove("dragging");
           if (lainStage) lainStage.classList.remove("dragging");
-          underCard.style.transform = "translateY(0px)";
-          if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2) + "px)";
+          underCard.style.transform = isLandscape() ? "translateX(0px)" : "translateY(0px)";
+          if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
           clipUnder();
-          setLainShift(currentTuck * 0.35);
+          if (!isLandscape()) setLainShift(currentTuck * 0.35);
         }
       }
       window.addEventListener("pointerup", endCloseDrag);
@@ -1076,8 +1159,12 @@
           }
 
           teaseOffset = 22 * Math.sin(Math.PI * p) * (1 - 0.25 * p);
-          underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
-          setClip(teaseLeak0 - teaseOffset);
+          if (isLandscape()) {
+            underCard.style.transform = "translateX(" + (landscapeClosedShift() + teaseOffset) + "px)";
+          } else {
+            underCard.style.transform = "translateY(" + (-currentTuck + teaseOffset) + "px)";
+            setClip(teaseLeak0 - teaseOffset);
+          }
           teaseRaf = window.requestAnimationFrame(step);
         }
         teaseRaf = window.requestAnimationFrame(step);
@@ -1418,42 +1505,83 @@
   }
 
 
-  /* giroscópio (só bio-teste): inclinação sutil do card + parallax leve do
-     fundo, só transform — nenhum blur recalculado por movimento.
-     Android: DeviceOrientationEvent direto, sem permissão. iPhone/iOS:
-     decisão do Pedro — nem pede permissão nem ativa, pra não aparecer o
-     aviso nativo; a página funciona igual, só sem inclinar.
+  /* giroscópio (só bio-teste): inclinação do card + parallax do fundo,
+     só transform — nenhum blur recalculado por movimento.
+     Android/Chromium: deviceorientation direto, sem requestPermission.
+     iPhone/iOS: decisão do Pedro — nem pede permissão nem ativa, pra não
+     aparecer o aviso nativo; a página funciona igual, só sem inclinar.
      Brave Android bloqueia sensores por padrão (evento com valores nulos):
      aí entra fallback de parallax pelo dedo/mouse deslizando.
-     Primeira leitura vira o neutro, lerp amacia, amplitude contida,
-     pausa durante o arrasto e desliga com prefers-reduced-motion. */
+     ?gyro=1 mostra diagnóstico na tela (beta/gamma, contagem de eventos,
+     gates) pra confirmar se o sensor chega no aparelho.
+     Correções v9 (não funcionava nem em Chromium Android): sem gate de
+     pointer:coarse pro sensor (navegador em modo desktop/tablet reporta
+     pointer:fine e o listener nem registrava), perspective() no próprio
+     transform (o perspective da .stage não alcança o card dentro da
+     .stack — rotate sem perspectiva quase não se percebe), amplitude
+     maior e neutro que se recentra se a primeira leitura foi numa pose
+     extrema (delta saturado parecia sensor morto). */
   (function initGyro() {
-    if (reduceMotion) return;
-    if (!window.matchMedia("(pointer: coarse)").matches) return;
+    var gyroDiag = /[?&]gyro=1(?:&|$)/.test(location.search);
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    // iOS pede permissão nativa: fora, nem sensor nem fallback.
-    if (isIOS) return;
+    var coarse = window.matchMedia("(pointer: coarse)").matches;
+    var diagEl = null, diagState = {
+      events: 0, nullEvents: 0, beta: null, gamma: null, alpha: null,
+      baseBeta: null, baseGamma: null, dx: 0, dy: 0,
+      sensorAlive: false, fallbackOn: false, attached: false
+    };
+    function paintDiag(extra) {
+      if (!gyroDiag) return;
+      if (!diagEl) {
+        diagEl = document.createElement("pre");
+        diagEl.id = "gyrodiag";
+        document.body.appendChild(diagEl);
+      }
+      function fmt(v) { return v === null || v === undefined ? "null" : Number(v).toFixed(1); }
+      diagEl.textContent =
+        "gyro diag (?gyro=1)\n" +
+        "isIOS=" + isIOS + " coarse=" + coarse + " reduceMotion=" + reduceMotion + "\n" +
+        "DeviceOrientationEvent=" + !!window.DeviceOrientationEvent +
+        " requestPermission=" + !!(window.DeviceOrientationEvent && window.DeviceOrientationEvent.requestPermission) + " (não chamado)\n" +
+        "listener=" + diagState.attached + " sensorAlive=" + diagState.sensorAlive +
+        " fallback=" + diagState.fallbackOn + "\n" +
+        "eventos=" + diagState.events + " nulos=" + diagState.nullEvents + "\n" +
+        "beta=" + fmt(diagState.beta) + " gamma=" + fmt(diagState.gamma) + " alpha=" + fmt(diagState.alpha) + "\n" +
+        "base beta=" + fmt(diagState.baseBeta) + " gamma=" + fmt(diagState.baseGamma) +
+        " dx=" + fmt(diagState.dx) + " dy=" + fmt(diagState.dy) + "\n" +
+        "alvo rotateX=" + tgtX.toFixed(2) + " rotateY=" + tgtY.toFixed(2) +
+        " atual X=" + curX.toFixed(2) + " Y=" + curY.toFixed(2) +
+        (extra ? "\n" + extra : "");
+    }
     var gyroCard = document.getElementById("card");
     var gyroBg = document.querySelector(".bg");
-    if (!gyroCard) return;
     var baseBeta = null, baseGamma = null;
     var tgtX = 0, tgtY = 0, curX = 0, curY = 0, gyroRaf = null, attached = false;
     var sensorAlive = false, fallbackOn = false, fallbackTimer = null;
     function clamp(v, m) { return v < -m ? -m : (v > m ? m : v); }
+    if (!gyroCard) { paintDiag("sem #card"); return; }
+    // iOS pede permissão nativa: fora, nem sensor nem fallback nem aviso.
+    if (isIOS) { paintDiag("iOS: giroscópio desligado por decisão, sem aviso"); return; }
+    if (reduceMotion && !gyroDiag) return;
     function paintGyro() {
       gyroRaf = null;
-      curX += (tgtX - curX) * 0.08;
-      curY += (tgtY - curY) * 0.08;
+      curX += (tgtX - curX) * 0.12;
+      curY += (tgtY - curY) * 0.12;
       if (Math.abs(tgtX - curX) < 0.01) curX = tgtX;
       if (Math.abs(tgtY - curY) < 0.01) curY = tgtY;
-      tiltCurX = curX;
-      tiltCurY = curY;
-      gyroCard.style.setProperty("transform",
-        "rotateX(" + curX.toFixed(2) + "deg) rotateY(" + curY.toFixed(2) + "deg)", "important");
-      if (gyroBg) gyroBg.style.transform =
-        "scale(1.06) translate3d(" + (-curY * 1.8).toFixed(1) + "px," + (curX * 1.8).toFixed(1) + "px,0)";
-      paintLain();
+      if (!reduceMotion) {
+        tiltCurX = curX;
+        tiltCurY = curY;
+        // perspective() aqui: o da .stage não alcança o card (neto dela,
+        // dentro da .stack) e rotate ortográfico quase não se percebe
+        gyroCard.style.setProperty("transform",
+          "perspective(900px) rotateX(" + curX.toFixed(2) + "deg) rotateY(" + curY.toFixed(2) + "deg)", "important");
+        if (gyroBg) gyroBg.style.transform =
+          "scale(1.06) translate3d(" + (-curY * 2.6).toFixed(1) + "px," + (curX * 2.6).toFixed(1) + "px,0)";
+        paintLain();
+      }
+      paintDiag(reduceMotion ? "reduceMotion: sensor lido, sem animar" : "");
       if (curX !== tgtX || curY !== tgtY) gyroRaf = requestAnimationFrame(paintGyro);
     }
     function queueGyro() { if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
@@ -1467,8 +1595,8 @@
       if (startY !== null || cStartY !== null) return;
       var nx = (e.clientX / window.innerWidth - 0.5) * 2;
       var ny = (e.clientY / window.innerHeight - 0.5) * 2;
-      tgtY = clamp(nx, 1) * 3.2;
-      tgtX = -clamp(ny, 1) * 2.6;
+      tgtY = clamp(nx, 1) * 5;
+      tgtX = -clamp(ny, 1) * 4;
       queueGyro();
     }
     function resetParallax() {
@@ -1478,46 +1606,81 @@
     }
     function enableFallback() {
       if (fallbackOn || sensorAlive) return;
+      // fallback por toque só em pointer coarse; no desktop quem manda
+      // no tilt é o hover, e os dois brigariam pelo transform do card
+      if (!coarse) { paintDiag("sensor mudo e pointer fine: sem fallback"); return; }
       fallbackOn = true;
+      diagState.fallbackOn = true;
       document.body.classList.add("gyro-on");
       window.addEventListener("pointermove", onPointerParallax, { passive: true });
       window.addEventListener("pointerup", resetParallax, { passive: true });
       window.addEventListener("pointercancel", resetParallax, { passive: true });
     }
     function onOrient(e) {
-      if (e.beta === null || e.gamma === null) { enableFallback(); return; }
+      diagState.events++;
+      diagState.beta = e.beta; diagState.gamma = e.gamma; diagState.alpha = e.alpha;
+      if (e.beta === null || e.gamma === null) {
+        diagState.nullEvents++;
+        paintDiag("evento com beta/gamma nulos (sensor bloqueado no navegador)");
+        enableFallback();
+        return;
+      }
       if (!sensorAlive) {
         sensorAlive = true;
+        diagState.sensorAlive = true;
         if (fallbackTimer) { window.clearTimeout(fallbackTimer); fallbackTimer = null; }
       }
-      if (startY !== null || cStartY !== null) return; // arrasto manda no gesto
-      if (baseBeta === null) { baseBeta = e.beta; baseGamma = e.gamma; return; }
+      if (baseBeta === null) {
+        baseBeta = e.beta; baseGamma = e.gamma;
+        diagState.baseBeta = baseBeta; diagState.baseGamma = baseGamma;
+        paintDiag("neutro definido na primeira leitura");
+        return;
+      }
       var dBeta = e.beta - baseBeta;
       var dGamma = e.gamma - baseGamma;
+      /* Pose extrema na primeira leitura (celular deitado, pegando o
+         aparelho) saturava o delta e inclinar não mudava nada — parecia
+         sensor morto. Se o delta passa de 28°, o neutro desliza devagar
+         pra pose atual e o movimento volta a responder. */
+      if (Math.abs(dBeta) > 28) { baseBeta += dBeta * 0.04; dBeta = e.beta - baseBeta; }
+      if (Math.abs(dGamma) > 28) { baseGamma += dGamma * 0.04; dGamma = e.gamma - baseGamma; }
+      diagState.baseBeta = baseBeta; diagState.baseGamma = baseGamma;
       var angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
       var dx, dy;
       if (angle === 90) { dx = -dBeta; dy = dGamma; }
       else if (angle === -90 || angle === 270) { dx = dBeta; dy = -dGamma; }
       else { dx = dGamma; dy = dBeta; }
-      if (Math.abs(dx) < 0.8) dx = 0;
-      if (Math.abs(dy) < 0.8) dy = 0;
-      tgtY = clamp(dx, 20) / 20 * 4.5;
-      tgtX = -clamp(dy, 20) / 20 * 3.5;
+      if (Math.abs(dx) < 0.4) dx = 0;
+      if (Math.abs(dy) < 0.4) dy = 0;
+      diagState.dx = dx; diagState.dy = dy;
+      if (startY !== null || cStartY !== null) { paintDiag("arrastando: alvo congelado"); return; }
+      // amplitude perceptível mas elegante: 18° de aparelho = teto
+      tgtY = clamp(dx, 18) / 18 * 7;
+      tgtX = -clamp(dy, 18) / 18 * 5.5;
       queueGyro();
     }
     function attachGyro() {
       if (attached) return;
       attached = true;
+      diagState.attached = true;
       document.body.classList.add("gyro-on");
       window.addEventListener("deviceorientation", onOrient, { passive: true });
       window.addEventListener("orientationchange", function () { baseBeta = null; baseGamma = null; });
+      paintDiag("listener deviceorientation registrado");
     }
-    /* Android não pede permissão: liga direto mesmo se o navegador expuser
-       requestPermission (não chama — quem pede é só o iOS, que já saiu
-       acima; a detecção de iOS não classifica Android como iOS). */
+    /* Android/Chromium não pede permissão: liga direto mesmo se o
+       navegador expuser requestPermission (não chama — quem pede é só o
+       iOS, que já saiu acima). Sem gate de pointer:coarse: em modo
+       desktop/tablet o Chromium reporta pointer:fine e o listener nem
+       registrava. */
     if (window.DeviceOrientationEvent) attachGyro();
+    else { paintDiag("sem DeviceOrientationEvent neste navegador"); enableFallback(); }
     // sensor mudo (Brave com sensores bloqueados) -> fallback por toque
-    fallbackTimer = window.setTimeout(enableFallback, 1500);
+    fallbackTimer = window.setTimeout(function () {
+      if (!sensorAlive) paintDiag("1,5s sem leitura válida do sensor");
+      enableFallback();
+    }, 1500);
+    paintDiag("init");
   })();
 
   var card = document.getElementById("card");

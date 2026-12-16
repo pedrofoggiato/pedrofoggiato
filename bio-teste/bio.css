@@ -170,7 +170,7 @@ input[type="range"]:focus-visible {
     linear-gradient(165deg, rgba(12, 18, 36, 0.3), rgba(5, 8, 20, 0.46)),
     rgba(6, 10, 24, 0.22);
   /* fosco idêntico ao da produção: backdrop-filter + cópia do canvas com
-     filter blur, mesmos raios/opacidades. Otimização só durante o gesto. */
+     filter blur, mesmos raios/opacidades — inclusive durante o arrasto. */
   -webkit-backdrop-filter: blur(22px) saturate(80%);
   backdrop-filter: blur(22px) saturate(80%);
   box-shadow:
@@ -773,6 +773,7 @@ body.playing .volume-control, body.player-open .volume-control {
 
 .under-card.teasing .sheet-copy::before { opacity: 0.75; }
 
+.hint-side { display: none; }
 .sheet-cta {
   display: inline-flex;
   flex-direction: column;
@@ -842,9 +843,12 @@ body.playing .volume-control, body.player-open .volume-control {
 .under-card.dragging { transition: none; cursor: grabbing; }
 .under-card.is-open { touch-action: none; cursor: default; }
 
-/* durante o arrasto o fundo descansa: sem blur nem re-raster das cópias */
-body.dragging .card, body.dragging .link-btn { -webkit-backdrop-filter: none; backdrop-filter: none; }
-body.dragging .card-flux-copy, body.dragging .btn-flux-copy { filter: none; }
+/* Blur MANTIDO durante o arrasto (feedback do Pedro: desligar o
+   backdrop-filter/filter no gesto fazia o fosco sumir e o card virar
+   vidro transparente com a cópia nítida atrás — a versão simplificada
+   que ele rejeitou). O custo do gesto é contido sem tocar no visual:
+   o JS já redesenha o flux/cópias a cada 100ms durante o arrasto
+   (contra 33ms parado no mobile) e o movimento é só transform. */
 
 .under-card .enter-sheet {
   margin-top: 18px;
@@ -1360,79 +1364,148 @@ body.peek-lain .lain-out {
 body.gyro-on .card { transition: none; will-change: transform; }
 body.gyro-on .bg { will-change: transform; }
 
-/* --- landscape de celular: cabe virado, sem scroll e sem cortar ---
-   O truque é usar a largura: perfil em linha, socials em grade 2x3 ao
-   lado, links em 3 colunas. Altura vira o recurso escasso, largura paga. */
+/* diagnóstico do giroscópio, só com ?gyro=1 na URL */
+#gyrodiag {
+  position: fixed;
+  left: 10px;
+  top: 10px;
+  z-index: 80;
+  max-width: 92vw;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid rgba(140, 170, 255, 0.35);
+  border-radius: 8px;
+  background: rgba(2, 4, 10, 0.88);
+  color: #c9d8ff;
+  font: 11px/1.55 ui-monospace, monospace;
+  white-space: pre-wrap;
+  pointer-events: none;
+}
+
+/* --- landscape de celular: visual pensado pra tela virada, não portrait
+   encolhido (direção do Pedro). Dois painéis lado a lado usando a largura:
+   card da esquerda maior/mais alto, segundo painel à direita escondido
+   atrás dele no fechado (só uma fresta de vidro aparece) e revelado com
+   arraste pro lado. Portrait continua arraste pra baixo, intacto.
+   O JS posiciona o segundo painel com translateX (fechado = atrás do
+   esquerdo + fresta de 30px; aberto = 0); aqui só o layout dos painéis. */
 @media (orientation: landscape) and (max-height: 500px) {
-  .stage { padding: 6px 18px; }
-  .stack { width: min(700px, 100%); }
+  .stage { padding: 8px 18px 40px; }
+  .stack {
+    display: block;
+    width: min(880px, 100%);
+    height: min(340px, calc(100svh - 66px));
+  }
+  /* painel esquerdo: mais alto, perfil em cima e sociais embaixo */
   .card {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 45%;
     display: flex;
-    align-items: center;
-    gap: 18px;
-    padding: 12px 20px;
-    border-radius: 20px;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 16px 22px;
+    border-radius: 24px;
   }
   .profile {
-    flex: 1;
     min-width: 0;
     display: grid;
-    grid-template-columns: 56px 1fr;
-    column-gap: 14px;
+    grid-template-columns: 64px 1fr;
+    column-gap: 16px;
     text-align: left;
   }
   .avatar-wrap {
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: center;
-    width: 56px;
-    height: 56px;
+    width: 64px;
+    height: 64px;
     margin: 0;
   }
-  .profile h1 { grid-column: 2; align-self: end; margin: 0; font-size: 24px; }
-  .profile .handles { grid-column: 2; margin-top: 2px; font-size: 10.5px; }
-  .profile .status { grid-column: 1 / -1; margin-top: 6px; font-size: 10.5px; }
-  .profile .bio { grid-column: 1 / -1; margin: 4px 0 0; font-size: 12.5px; line-height: 1.35; }
+  .profile h1 { grid-column: 2; align-self: end; margin: 0; font-size: 27px; }
+  .profile .handles { grid-column: 2; margin-top: 2px; font-size: 11px; }
+  .profile .status { grid-column: 1 / -1; margin-top: 10px; font-size: 11px; }
+  .profile .bio { grid-column: 1 / -1; margin: 5px 0 0; font-size: 13px; line-height: 1.4; }
   .socials {
-    flex: none;
     display: grid;
-    grid-template-columns: repeat(2, 34px);
-    gap: 7px;
+    grid-template-columns: repeat(6, 36px);
+    gap: 8px;
     margin: 0;
   }
-  .icon-btn { width: 34px; height: 34px; }
-  .icon-btn svg { width: 16px; height: 16px; }
+  .icon-btn { width: 36px; height: 36px; }
+  .icon-btn svg { width: 17px; height: 17px; }
   .devsecops-note { display: none; }
   .lain-stage, .lain-out { display: none; }
-  .under-card { width: min(96%, 660px); padding: 34px 14px 10px; }
-  .player { margin-top: 0; padding: 7px 12px; gap: 11px; border-radius: 14px; }
-  .cover-btn { width: 38px; height: 38px; }
-  .track-title { font-size: 14px; }
-  .progress-row { margin-top: 4px; }
-  .links { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 8px; gap: 7px; }
-  .link-btn { min-height: 40px; padding: 5px 12px; gap: 9px; font-size: 13.5px; border-radius: 12px; }
-  .link-btn .ic { width: 19px; height: 19px; }
-  .link-btn .ic svg { width: 18px; height: 18px; }
-  .under-card .enter-sheet { margin-top: 6px; padding-top: 2px; }
-  .sheet-cta { min-height: 34px; padding: 2px 16px; font-size: 12px; }
-  .sheet-chev { width: 18px; height: 18px; }
+  /* painel direito: vidro igual ao card (blur aprovado), player + links
+     empilhados; no fechado o JS o esconde atrás do painel esquerdo */
+  .under-card {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 53%;
+    margin: 0;
+    padding: 16px;
+    border-radius: 24px;
+    border: 1px solid var(--line);
+    background:
+      linear-gradient(165deg, rgba(12, 18, 36, 0.3), rgba(5, 8, 20, 0.46)),
+      rgba(6, 10, 24, 0.22);
+    -webkit-backdrop-filter: blur(12px) saturate(80%);
+    backdrop-filter: blur(12px) saturate(80%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 24px 70px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .player { margin-top: 0; padding: 9px 13px; gap: 12px; border-radius: 16px; }
+  .cover-btn { width: 42px; height: 42px; }
+  .track-title { font-size: 15px; }
+  .progress-row { margin-top: 5px; }
+  .links { grid-template-columns: 1fr; margin-top: 10px; gap: 8px; }
+  .link-btn { min-height: 42px; padding: 6px 14px; gap: 10px; font-size: 14px; border-radius: 14px; }
+  .link-btn .ic { width: 20px; height: 20px; }
+  .link-btn .ic svg { width: 19px; height: 19px; }
+  /* hint embaixo dos painéis, apontando pro lado */
+  .under-card .enter-sheet {
+    position: absolute;
+    left: 50%;
+    bottom: -48px;
+    transform: translateX(-50%);
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .hint-down { display: none; }
+  .hint-side { display: inline; }
+  .sheet-cta { flex-direction: row; min-height: 36px; padding: 4px 14px; font-size: 12px; }
+  .sheet-chev { width: 18px; height: 18px; transform: rotate(-90deg); }
+  /* fechar: barrinha embaixo do painel direito, arraste pro lado de volta */
+  .close-handle { left: 73.5%; top: auto; bottom: -14px; padding: 18px 48px; }
   .copyright { bottom: 7px; font-size: 9.5px; }
 }
 
 /* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
    aperta mais um degrau em vez de cortar */
 @media (orientation: landscape) and (max-height: 400px) {
-  .card { padding: 9px 16px; gap: 14px; }
-  .profile { grid-template-columns: 44px 1fr; column-gap: 11px; }
-  .avatar-wrap { width: 44px; height: 44px; }
-  .profile h1 { font-size: 20px; }
-  .profile .status { margin-top: 4px; }
-  .profile .bio { font-size: 11.5px; line-height: 1.3; }
-  .socials { grid-template-columns: repeat(3, 30px); gap: 6px; }
-  .icon-btn { width: 30px; height: 30px; }
-  .icon-btn svg { width: 14px; height: 14px; }
-  .under-card { padding: 30px 12px 8px; }
-  .cover-btn { width: 32px; height: 32px; }
-  .link-btn { min-height: 34px; font-size: 12.5px; }
-  .sheet-cta { min-height: 30px; }
+  .stack { height: min(300px, calc(100svh - 60px)); }
+  .card { padding: 12px 18px; gap: 10px; }
+  .profile { grid-template-columns: 48px 1fr; column-gap: 12px; }
+  .avatar-wrap { width: 48px; height: 48px; }
+  .profile h1 { font-size: 22px; }
+  .profile .status { margin-top: 6px; }
+  .profile .bio { font-size: 12px; line-height: 1.32; }
+  .socials { grid-template-columns: repeat(6, 32px); gap: 6px; }
+  .icon-btn { width: 32px; height: 32px; }
+  .icon-btn svg { width: 15px; height: 15px; }
+  .under-card { padding: 12px; }
+  .cover-btn { width: 36px; height: 36px; }
+  .link-btn { min-height: 36px; font-size: 13px; }
+  .sheet-cta { min-height: 32px; }
 }
