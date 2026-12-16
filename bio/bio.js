@@ -15,26 +15,41 @@
   var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // tela de entrada: sai quando load + fontes estão prontos, com 1,3s de teto
+  // tela de entrada: sai quando tudo que importa está pronto; timer é só seguro
   var loaderEl = document.getElementById("loader");
+  var loaderT0 = performance.now();
+  var loaderGone = false;
+  var lDom = document.readyState !== "loading";
+  var lFonts = !(document.fonts && document.fonts.ready);
+  var lFlux = false;
+  var lAvatar = false;
+  function hideLoader() {
+    if (loaderGone || !loaderEl) return;
+    loaderGone = true;
+    var waitMs = reduceMotion ? 0 : Math.max(0, 400 - (performance.now() - loaderT0));
+    window.setTimeout(function () {
+      loaderEl.classList.add("done");
+      window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 650);
+    }, waitMs);
+  }
+  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar) hideLoader(); }
+  function loaderFluxDone() {
+    if (lFlux) return;
+    lFlux = true;
+    loaderCheck();
+  }
   if (loaderEl) {
-    var loaderT0 = performance.now();
-    var loaderGone = false;
-    var lReady = document.readyState !== "loading";
-    var lFonts = !(document.fonts && document.fonts.ready);
-    function hideLoader() {
-      if (loaderGone) return;
-      loaderGone = true;
-      var waitMs = reduceMotion ? 0 : Math.max(0, 400 - (performance.now() - loaderT0));
-      window.setTimeout(function () {
-        loaderEl.classList.add("done");
-        window.setTimeout(function () { if (loaderEl.parentNode) loaderEl.remove(); }, 500);
-      }, waitMs);
-    }
-    function loaderCheck() { if (lReady && lFonts) hideLoader(); }
-    if (!lReady) document.addEventListener("DOMContentLoaded", function () { lReady = true; loaderCheck(); });
+    if (reduceMotion) loaderEl.classList.add("static");
+    if (!lDom) document.addEventListener("DOMContentLoaded", function () { lDom = true; loaderCheck(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lFonts = true; loaderCheck(); });
-    window.setTimeout(hideLoader, 1300);
+    var avImgL = document.querySelector(".avatar");
+    if (avImgL && avImgL.decode) {
+      avImgL.decode().then(function () { lAvatar = true; loaderCheck(); }).catch(function () { lAvatar = true; loaderCheck(); });
+    } else {
+      lAvatar = true;
+    }
+    if (!window.WebGLRenderingContext) loaderFluxDone();
+    window.setTimeout(hideLoader, 3000);
     loaderCheck();
   }
 
@@ -875,6 +890,7 @@
         btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
       }
       function drawFlux(now) {
+        loaderFluxDone();
         fgl.uniform1f(fuTime, (now - fluxT0) / 1000);
         fgl.uniform2f(fuMouse, fMouseX, fMouseY);
         fgl.uniform2f(fuSwirl, fSwirlX, fSwirlY);
@@ -916,6 +932,8 @@
         sizeFlux();
         if (reduceMotion) drawFlux(performance.now());
       });
+    } else {
+      loaderFluxDone();
     }
   }
 
