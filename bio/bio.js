@@ -37,6 +37,7 @@
   // estado compartilhado declarado num lugar só, antes de quem lê
   var opened = failOpen;
   var syncAmvWithCard = null;
+  var bioDragAmv = null;
   var bioCountOpen = null;
   var startY = null;
   var cStartY = null;
@@ -1321,6 +1322,7 @@
         landscapeClip(shift + visualDx);
         stackShift(stackShiftPx * Math.max(0, 1 - prog));
         syncLandscapeAux(prog, Math.min(visualDx, 64) * 0.35, 0);
+        if (bioDragAmv) bioDragAmv(prog);
         return;
       }
       dragDy = Math.max(0, Math.min(currentTuck + 24, dragPendingY - startY));
@@ -1329,6 +1331,7 @@
       // clip da base do toque, sem reler layout por frame
       setClip(dragLeak0 - dragDy);
       setLainShift(dragDy * 0.35);
+      if (bioDragAmv) bioDragAmv(currentTuck > 0 ? Math.max(0, Math.min(1, dragDy / currentTuck)) : 0);
     }
     window.addEventListener("pointermove", function (e) {
       if (dragCand && dragCand.mode === "open" && !dragCand.promoted && e.pointerId === dragCand.pid && !opened) {
@@ -1548,6 +1551,7 @@
           landscapeClip(cDx);
           stackShift(stackShiftPx * Math.min(1, Math.max(0, cDx / cShift)));
           syncLandscapeAux(cProg, 0, 0);
+          if (bioDragAmv) bioDragAmv(cProg);
           return;
         }
         cDy = Math.max(-(currentTuck + 24), Math.min(0, closePendingY - cStartY));
@@ -1555,6 +1559,7 @@
         if (stackEl) stackEl.style.transform = "translateY(" + (-currentTuck / 2 - cDy / 2) + "px)";
         setClip(closeLeak0 - cDy);
         setLainShift(currentTuck * 0.35 + cDy * 0.35);
+        if (bioDragAmv) bioDragAmv(currentTuck > 0 ? Math.max(0, Math.min(1, 1 + cDy / currentTuck)) : 1);
       }
       window.addEventListener("pointermove", function (e) {
         if (dragCand && dragCand.mode === "close" && !dragCand.promoted && e.pointerId === dragCand.pid && opened) {
@@ -1995,6 +2000,19 @@
       }
     }
     syncAmvWithCard = syncAmvInner;
+    var lastDragTry = 0;
+    function syncAmvDragInner(progOpen) {
+      if (!amvEnabled) return;
+      if (progOpen >= 0.5) {
+        if (!amvOn && amvVideo.readyState >= 3 && performance.now() - lastDragTry > 600) {
+          lastDragTry = performance.now();
+          showAmv();
+        }
+      } else if (amvOn) {
+        hideAmv();
+      }
+    }
+    bioDragAmv = syncAmvDragInner;
     if (amvEnabled) {
       amvVideo.loop = true;
       amvVideo.addEventListener("canplay", function () { if (opened) showAmv(); });
@@ -2050,9 +2068,9 @@
     }
     var lastCopyAt = 0;
     function drawCopy() {
-      if (startY !== null || cStartY !== null) return;
       var nowMs = performance.now();
-      if (nowMs - lastCopyAt < (coarseV ? 66 : 33)) return;
+      var draggingNow = startY !== null || cStartY !== null;
+      if (nowMs - lastCopyAt < (draggingNow ? (coarseV ? 120 : 100) : (coarseV ? 66 : 33))) return;
       lastCopyAt = nowMs;
       drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
       btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
