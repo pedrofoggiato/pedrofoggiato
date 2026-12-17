@@ -1890,11 +1890,12 @@
     if (videoEnabled) {
       fluxVideo.src = "/assets/hub/flux-" + curVariant + (webmOK ? ".webm" : ".mp4");
       fluxVideo.addEventListener("canplay", function () {
-        fluxVideo.classList.add("on");
-        var pr = fluxVideo.play();
-        if (pr && pr.catch) pr.catch(function () { fluxVideo.classList.remove("on"); });
+        if (!amvOn) {
+          fluxVideo.classList.add("on");
+          var pr = fluxVideo.play();
+          if (pr && pr.catch) pr.catch(function () { fluxVideo.classList.remove("on"); });
+        }
         fluxDoneOnce();
-        if (!fluxStarted) { fluxStarted = true; scheduleAmv(); }
       });
       fluxVideo.addEventListener("error", function () { fluxDoneOnce(); }, true);
       var pv = fluxVideo.play();
@@ -1903,10 +1904,6 @@
     var amvEnabled = videoEnabled && !!amvVideo;
     var amvOn = false;
     var amvArmed = false;
-    var wantAmv = false;
-    var fluxStarted = false;
-    var amvArmTimer = null;
-    var amvShowTimer = null;
     function amvSrcNow() { return "/assets/hub/flux-amv-" + curVariant + (webmOK ? ".webm" : ".mp4"); }
     function armAmv() {
       if (!amvEnabled || amvArmed) return;
@@ -1914,17 +1911,6 @@
       amvVideo.poster = "/assets/hub/flux-amv-poster-" + curVariant + ".webp";
       amvVideo.src = amvSrcNow();
       amvVideo.load();
-    }
-    function scheduleAmv() {
-      if (!amvEnabled) return;
-      window.clearTimeout(amvArmTimer);
-      window.clearTimeout(amvShowTimer);
-      wantAmv = false;
-      amvArmTimer = window.setTimeout(armAmv, 5000);
-      amvShowTimer = window.setTimeout(function () {
-        wantAmv = true;
-        if (amvVideo.readyState >= 3) showAmv();
-      }, 8000);
     }
     function showAmv() {
       if (amvOn || !amvEnabled) return;
@@ -1937,18 +1923,17 @@
     function hideAmv() {
       if (!amvOn) return;
       amvOn = false;
-      wantAmv = false;
       amvVideo.classList.remove("on");
       amvVideo.pause();
       try { amvVideo.currentTime = 0; } catch (e) {}
       var pf = fluxVideo.play();
       if (pf && pf.catch) pf.catch(function () {});
-      scheduleAmv();
     }
     if (amvEnabled) {
-      amvVideo.addEventListener("canplay", function () { if (wantAmv) showAmv(); });
-      amvVideo.addEventListener("ended", hideAmv);
+      amvVideo.loop = true;
+      amvVideo.addEventListener("canplay", showAmv);
       amvVideo.addEventListener("error", function () { amvEnabled = false; }, true);
+      armAmv();
     }
     var copyCtx = cardCopyCanvas ? cardCopyCanvas.getContext("2d") : null;
     var btnCopies = [];
