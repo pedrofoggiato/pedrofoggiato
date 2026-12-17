@@ -129,7 +129,7 @@
       try { lainImgL.decode().then(showLain, showLain); } catch (e) { showLain(); }
       window.setTimeout(showLain, 1200); // decode pendurado não some com ela
     }
-    if (!document.getElementById("fluxBg")) loaderFluxDone();
+    if (!document.getElementById("fluxVideo")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
     // áudio não segura o loader; baixa no idle ou no primeiro gesto
     var a0 = document.getElementById("track");
@@ -1862,203 +1862,123 @@
     });
   }
 
-  try {
-  var fluxCanvas = document.getElementById("fluxBg");
+    try {
+  var fluxVideo = document.getElementById("fluxVideo");
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
-  if (fluxCanvas) {
-    // sem preserveDrawingBuffer não copia o canvas depois
-    var fgl = null;
-    try { fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true }); } catch (e) { fgl = null; }
-    if (fgl) {
-      var FVS = "attribute vec2 a_pos; void main(){ gl_Position = vec4(a_pos, 0.0, 1.0); }";
-      var FFS = [
-        "precision highp float;",
-        "uniform vec2 u_res;",
-        "uniform float u_time;",
-        "uniform vec2 u_mouse;",
-        "uniform float u_mouseOn;",
-        "uniform vec2 u_swirl;",
-        "uniform float u_swirlAge;",
-        "void main(){",
-        "  vec2 uv = gl_FragCoord.xy / u_res;",
-        "  float aspect = u_res.x / u_res.y;",
-        "  vec2 p = vec2(uv.x * aspect, uv.y);",
-        "  float t = u_time * 0.35;",
-        "  vec2 sp = vec2(u_swirl.x * aspect, u_swirl.y);",
-        "  vec2 rel = p - sp;",
-        "  float sd = length(rel);",
-        "  float swirlAmp = exp(-u_swirlAge * 1.6) * exp(-sd * 3.5);",
-        "  float ang = swirlAmp * 2.2 * smoothstep(0.6, 0.0, sd);",
-        "  float ca = cos(ang); float sa = sin(ang);",
-        "  p = sp + mat2(ca, -sa, sa, ca) * rel;",
-        "  vec2 mp = vec2(u_mouse.x * aspect, u_mouse.y);",
-        "  vec2 mr = p - mp;",
-        "  float md = length(mr);",
-        "  p += normalize(mr + vec2(0.0001)) * exp(-md * 4.0) * 0.1 * u_mouseOn;",
-        "  float warp = sin(p.y * 3.0 - t * 2.0 + sin(p.x * 4.0 + t * 0.7) * 1.2) * 0.35;",
-        "  float x = p.x * 14.0 + warp;",
-        "  float line1 = abs(sin(x * 3.14159));",
-        "  float dash = 0.55 + 0.45 * sin(p.y * 7.0 - t * 7.0 + sin(x * 1.7));",
-        "  float body = pow(1.0 - line1, 3.0) * dash;",
-        "  float x2 = p.x * 30.0 - warp * 1.5;",
-        "  float body2 = pow(abs(sin(x2 * 3.14159)), 6.0) * 0.35 * (0.5 + 0.5 * sin(p.y * 11.0 - t * 9.0));",
-        "  float v = clamp(body + body2, 0.0, 1.0);",
-        "  float edgeFade = smoothstep(0.0, 0.18, uv.y) * smoothstep(1.0, 0.82, uv.y);",
-        "  vec3 bg = vec3(0.027, 0.043, 0.078);",
-        "  vec3 lineCol = vec3(0.80, 0.87, 1.0);",
-        "  vec3 col = mix(bg, lineCol, v * 0.5 * edgeFade);",
-        "  col += lineCol * pow(v, 3.0) * 0.22 * edgeFade;",
-        "  gl_FragColor = vec4(col, 1.0);",
-        "}"
-      ].join("\n");
-
-      function fcompile(type, src) {
-        var sh = fgl.createShader(type);
-        fgl.shaderSource(sh, src);
-        fgl.compileShader(sh);
-        if (!fgl.getShaderParameter(sh, fgl.COMPILE_STATUS)) dbg("shader falhou");
-        return sh;
-      }
-      var fluxDead = false;
-      fluxCanvas.addEventListener("webglcontextlost", function (e) {
-        e.preventDefault();
-        fluxDead = true;
-        fluxCanvas.style.opacity = "0";
-        document.body.classList.add("webgl-off");
-        loaderFluxDone();
-      });
-      var fprog = fgl.createProgram();
-      fgl.attachShader(fprog, fcompile(fgl.VERTEX_SHADER, FVS));
-      fgl.attachShader(fprog, fcompile(fgl.FRAGMENT_SHADER, FFS));
-      fgl.linkProgram(fprog);
-      if (!fgl.getProgramParameter(fprog, fgl.LINK_STATUS)) {
-        document.body.classList.add("webgl-off");
-        loaderFluxDone();
-        throw new Error("webgl link falhou");
-      }
-      fgl.useProgram(fprog);
-
-      var fbuf = fgl.createBuffer();
-      fgl.bindBuffer(fgl.ARRAY_BUFFER, fbuf);
-      fgl.bufferData(fgl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), fgl.STATIC_DRAW);
-      var floc = fgl.getAttribLocation(fprog, "a_pos");
-      fgl.enableVertexAttribArray(floc);
-      fgl.vertexAttribPointer(floc, 2, fgl.FLOAT, false, 0, 0);
-
-      function funi(name) { return fgl.getUniformLocation(fprog, name); }
-      var fuRes = funi("u_res"), fuTime = funi("u_time"), fuMouse = funi("u_mouse"),
-          fuMouseOn = funi("u_mouseOn"), fuSwirl = funi("u_swirl"), fuSwirlAge = funi("u_swirlAge");
-      fgl.uniform1f(fuMouseOn, 0);
-
-      var fMouseX = 0.5, fMouseY = 0.5, fSwirlX = 0.5, fSwirlY = 0.5, fSwirlT0 = -10;
-      var copyCtx = cardCopyCanvas ? cardCopyCanvas.getContext("2d") : null;
-      var btnCopies = [];
-      Array.prototype.forEach.call(document.querySelectorAll(".btn-flux-copy"), function (cv) {
-        btnCopies.push({ canvas: cv, ctx2: cv.getContext("2d"), btn: cv.parentNode });
-      });
-      var cardElCopy = document.getElementById("card");
-
-      var coarsePointer = window.matchMedia("(pointer: coarse)").matches;
-      function sizeFlux() {
-        var scale = Math.min(window.devicePixelRatio || 1, 1.5) * (coarsePointer ? 0.4 : 0.75);
-        fluxCanvas.width = Math.max(2, Math.round(window.innerWidth * scale));
-        fluxCanvas.height = Math.max(2, Math.round(window.innerHeight * scale));
-        fgl.viewport(0, 0, fluxCanvas.width, fluxCanvas.height);
-        fgl.uniform2f(fuRes, fluxCanvas.width, fluxCanvas.height);
-        if (cardCopyCanvas && cardElCopy) {
-          var cr = cardElCopy.getBoundingClientRect();
-          var cs2 = coarsePointer ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
-          cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) * cs2));
-          cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) * cs2));
-        }
-        btnCopies.forEach(function (b) {
-          var br = b.btn.getBoundingClientRect();
-          var cs3 = coarsePointer ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
-          b.canvas.width = Math.max(2, Math.round((br.width + 28) * cs3));
-          b.canvas.height = Math.max(2, Math.round((br.height + 28) * cs3));
-        });
-      }
-      function drawCopyRegion(ctx2, canvasEl, hostEl, pad) {
-        if (!ctx2 || !canvasEl || !hostEl) return;
-        var r = hostEl.getBoundingClientRect();
-        var sx = ((r.left - pad) / window.innerWidth) * fluxCanvas.width;
-        var sy = (1 - (r.bottom + pad) / window.innerHeight) * fluxCanvas.height;
-        var sw = ((r.width + pad * 2) / window.innerWidth) * fluxCanvas.width;
-        var sh = ((r.height + pad * 2) / window.innerHeight) * fluxCanvas.height;
-        ctx2.clearRect(0, 0, canvasEl.width, canvasEl.height);
-        ctx2.drawImage(fluxCanvas, sx, sy, sw, sh, 0, 0, canvasEl.width, canvasEl.height);
-      }
-      var lastCopyAt = 0;
-      function drawCopy() {
-        // arrastando, não recopia o fundo
-        if (startY !== null || cStartY !== null) return;
-        // mobile ~15fps basta, o blur esconde
-        var nowMs = performance.now();
-        if (nowMs - lastCopyAt < (coarsePointer ? 66 : 33)) return;
-        lastCopyAt = nowMs;
-        // mesmo fundo recortado atrás do card; o blur é do css
-        drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
-        if (opened) btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
-      }
-      function drawFlux(now) {
-        loaderFluxDone();
-        fgl.uniform1f(fuTime, (now - fluxT0) / 1000);
-        fgl.uniform2f(fuMouse, fMouseX, fMouseY);
-        fgl.uniform2f(fuSwirl, fSwirlX, fSwirlY);
-        fgl.uniform1f(fuSwirlAge, (now - fSwirlT0) / 1000);
-        fgl.drawArrays(fgl.TRIANGLES, 0, 3);
-        drawCopy();
-      }
-
-      sizeFlux();
-      var fluxT0 = performance.now();
-      if (reduceMotion) {
-        fSwirlT0 = fluxT0;
-        drawFlux(fluxT0 + 2000);
-      } else {
-        var fluxLastDraw = 0;
-        (function fluxLoop(now) {
-          if (fluxDead) return;
-          var draggingNow = startY !== null || cStartY !== null || document.body.classList.contains("teasing");
-          if (draggingNow) {
-            if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
-          } else if (now - fluxLastDraw >= 33) {
-            // ~30fps em tudo: cortina lenta, metade do custo (shader + backdrop)
-            fluxLastDraw = now;
-            drawFlux(now);
-          }
-          requestAnimationFrame(fluxLoop);
-        })(fluxT0);
-      }
-      // dedo não mexe no fundo, só arrasta card
-      window.addEventListener("pointermove", function (e) {
-        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-        fMouseX = e.clientX / window.innerWidth;
-        fMouseY = 1 - e.clientY / window.innerHeight;
-        fgl.uniform1f(fuMouseOn, 1);
-      }, { passive: true });
-      window.addEventListener("pointerdown", function (e) {
-        if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
-        fSwirlX = e.clientX / window.innerWidth;
-        fSwirlY = 1 - e.clientY / window.innerHeight;
-        fSwirlT0 = performance.now();
-      });
-      var fluxResizeRaf = null;
-      window.addEventListener("resize", function () {
-        if (fluxResizeRaf) return;
-        fluxResizeRaf = requestAnimationFrame(function () {
-          fluxResizeRaf = null;
-          sizeFlux();
-          if (reduceMotion && !fluxDead) drawFlux(performance.now());
-        });
-      });
-    } else {
-      document.body.classList.add("webgl-off");
-      loaderFluxDone();
+  if (fluxVideo) {
+    var posterImg = new Image();
+    var fluxDone = false;
+    function fluxDoneOnce() { if (fluxDone) return; fluxDone = true; loaderFluxDone(); }
+    var coarseV = window.matchMedia("(pointer: coarse)").matches;
+    var slowNet = false;
+    try { slowNet = !!(navigator.connection && (navigator.connection.saveData || /2g/.test(navigator.connection.effectiveType || ""))); } catch (e) {}
+    var videoEnabled = !reduceMotion && !slowNet;
+    function variantNow() { return window.matchMedia("(orientation: portrait)").matches ? "portrait" : "landscape"; }
+    var curVariant = variantNow();
+    var webmOK = false;
+    try { webmOK = fluxVideo.canPlayType('video/webm;codecs="vp9"') !== ""; } catch (e) {}
+    function applyPoster() {
+      var url = "/assets/hub/flux-poster-" + curVariant + ".webp";
+      fluxVideo.poster = url;
+      posterImg.onload = fluxDoneOnce;
+      posterImg.onerror = fluxDoneOnce;
+      posterImg.src = url;
     }
+    applyPoster();
+    window.setTimeout(fluxDoneOnce, 1200);
+    if (videoEnabled) {
+      fluxVideo.src = "/assets/hub/flux-" + curVariant + (webmOK ? ".webm" : ".mp4");
+      fluxVideo.addEventListener("canplay", function () {
+        fluxVideo.classList.add("on");
+        var pr = fluxVideo.play();
+        if (pr && pr.catch) pr.catch(function () { fluxVideo.classList.remove("on"); });
+        fluxDoneOnce();
+      });
+      fluxVideo.addEventListener("error", function () { fluxDoneOnce(); }, true);
+      var pv = fluxVideo.play();
+      if (pv && pv.catch) pv.catch(function () {});
+    }
+    var copyCtx = cardCopyCanvas ? cardCopyCanvas.getContext("2d") : null;
+    var btnCopies = [];
+    Array.prototype.forEach.call(document.querySelectorAll(".btn-flux-copy"), function (cv) {
+      btnCopies.push({ canvas: cv, ctx2: cv.getContext("2d"), btn: cv.parentNode });
+    });
+    var cardElCopy = document.getElementById("card");
+    function sizeCopies() {
+      if (cardCopyCanvas && cardElCopy) {
+        var cr = cardElCopy.getBoundingClientRect();
+        var cs2 = coarseV ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
+        cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) * cs2));
+        cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) * cs2));
+      }
+      btnCopies.forEach(function (b) {
+        var br = b.btn.getBoundingClientRect();
+        var cs3 = coarseV ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
+        b.canvas.width = Math.max(2, Math.round((br.width + 28) * cs3));
+        b.canvas.height = Math.max(2, Math.round((br.height + 28) * cs3));
+      });
+    }
+    function srcVisibleRect() {
+      var sw = 0, sh = 0;
+      if (fluxVideo.readyState >= 2 && fluxVideo.videoWidth) { sw = fluxVideo.videoWidth; sh = fluxVideo.videoHeight; }
+      else if (posterImg.complete && posterImg.naturalWidth) { sw = posterImg.naturalWidth; sh = posterImg.naturalHeight; }
+      if (!sw || !sh) return null;
+      var va = window.innerWidth / window.innerHeight, sa = sw / sh;
+      var x = 0, y = 0, w = sw, h = sh;
+      if (sa > va) { w = sh * va; x = (sw - w) / 2; } else { h = sw / va; y = (sh - h) / 2; }
+      return { x: x, y: y, w: w, h: h };
+    }
+    function drawCopyRegion(ctx2, canvasEl, hostEl, pad) {
+      if (!ctx2 || !canvasEl || !hostEl) return;
+      var rect = srcVisibleRect();
+      if (!rect) return;
+      var srcEl = (fluxVideo.readyState >= 2 && fluxVideo.videoWidth) ? fluxVideo : posterImg;
+      var r = hostEl.getBoundingClientRect();
+      var fx = (r.left - pad) / window.innerWidth;
+      var fy = (r.top - pad) / window.innerHeight;
+      var fw = (r.width + pad * 2) / window.innerWidth;
+      var fh = (r.height + pad * 2) / window.innerHeight;
+      ctx2.clearRect(0, 0, canvasEl.width, canvasEl.height);
+      ctx2.drawImage(srcEl, rect.x + fx * rect.w, rect.y + fy * rect.h, fw * rect.w, fh * rect.h, 0, 0, canvasEl.width, canvasEl.height);
+    }
+    var lastCopyAt = 0;
+    function drawCopy() {
+      if (startY !== null || cStartY !== null) return;
+      var nowMs = performance.now();
+      if (nowMs - lastCopyAt < (coarseV ? 66 : 33)) return;
+      lastCopyAt = nowMs;
+      drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
+      if (opened) btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
+    }
+    sizeCopies();
+    (function copyLoop() { drawCopy(); window.requestAnimationFrame(copyLoop); })();
+    var resizeTimer = null;
+    window.addEventListener("resize", function () {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(function () {
+        sizeCopies();
+        var nv = variantNow();
+        if (nv !== curVariant) {
+          curVariant = nv;
+          applyPoster();
+          if (videoEnabled) {
+            fluxVideo.classList.remove("on");
+            fluxVideo.src = "/assets/hub/flux-" + curVariant + (webmOK ? ".webm" : ".mp4");
+            var pr2 = fluxVideo.play();
+            if (pr2 && pr2.catch) pr2.catch(function () {});
+          }
+        }
+      }, 250);
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (!videoEnabled) return;
+      if (document.hidden) fluxVideo.pause();
+      else { var pr3 = fluxVideo.play(); if (pr3 && pr3.catch) pr3.catch(function () {}); }
+    });
+  } else {
+    loaderFluxDone();
   }
-
-  } catch (e) { document.body.classList.add("webgl-off"); loaderFluxDone(); }
+  } catch (e) { loaderFluxDone(); }
   var typoRotator = document.getElementById("typoRotator");
   if (typoRotator && !reduceMotion) {
 

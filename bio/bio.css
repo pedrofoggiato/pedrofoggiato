@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 117;
+  --bio-v: 118;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -56,7 +56,7 @@ input[type="range"]:focus-visible {
   background:
     radial-gradient(120% 90% at 50% 8%, transparent 42%, rgba(4, 8, 24, 0.34) 100%),
     linear-gradient(180deg, rgba(2, 4, 10, 0.16) 0%, rgba(2, 4, 10, 0.36) 45%, rgba(1, 2, 7, 0.68) 100%),
-    url("/assets/hub/poster-480.webp") center 30% / cover no-repeat,
+    url("/assets/hub/flux-poster-landscape.webp") center 30% / cover no-repeat,
     var(--bg);
 }
 
@@ -68,6 +68,30 @@ input[type="range"]:focus-visible {
   display: block;
 }
 
+
+.flux-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .7s ease;
+  pointer-events: none;
+}
+
+.flux-video.on { opacity: 1; }
+
+@media (orientation: portrait) {
+  .bg {
+    background:
+      radial-gradient(120% 90% at 50% 8%, transparent 42%, rgba(4, 8, 24, 0.34) 100%),
+      linear-gradient(180deg, rgba(2, 4, 10, 0.16) 0%, rgba(2, 4, 10, 0.36) 45%, rgba(1, 2, 7, 0.68) 100%),
+      url("/assets/hub/flux-poster-portrait.webp") center 30% / cover no-repeat,
+      var(--bg);
+  }
+}
 /* loader: blur já vem na imagem, + grão por cima */
 .loader {
   position: fixed;
