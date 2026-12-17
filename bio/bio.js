@@ -216,7 +216,20 @@
       .then(function (d) { if (d && typeof d.value === "number") renderOpens(d.value); })
       .catch(function () {});
   }
+  var countedOnceMem = false;
+  try { countedOnceMem = localStorage.getItem("pdr-open-counted") === "1"; } catch (e) {}
   bioCountOpen = function () {
+    if (countedOnceMem) {
+      if (window.fetch) {
+        window.fetch("https://abacus.jasoncameron.dev/get/pedrofoggiato/bio-opens")
+          .then(function (r) { return r.json(); })
+          .then(function (d) { if (d && typeof d.value === "number") renderOpens(d.value); })
+          .catch(function () {});
+      }
+      return;
+    }
+    countedOnceMem = true;
+    try { localStorage.setItem("pdr-open-counted", "1"); } catch (e) {}
     if (!window.fetch) { renderOpens(opensShown + 1); return; }
     window.fetch("https://abacus.jasoncameron.dev/hit/pedrofoggiato/bio-opens")
       .then(function (r) { return r.json(); })

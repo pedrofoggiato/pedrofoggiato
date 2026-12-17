@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 123;
+  --bio-v: 124;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -698,16 +698,35 @@ body.playing .volume-control, body.player-open .volume-control {
 }
 
 .open-count {
+  position: fixed;
+  top: max(0px, env(safe-area-inset-top));
+  left: 56px;
+  z-index: 5;
+  height: 44px;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  margin: 16px 0 4px;
-  color: #8fa3c8;
+  gap: 6px;
+  color: #ffffff;
   font-family: ui-monospace, monospace;
   font-size: 12px;
   letter-spacing: .06em;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-8px);
+  pointer-events: none;
+  transition: opacity .4s ease, transform .4s var(--ease), visibility 0s linear .45s, left .3s var(--ease);
 }
+
+body.playing .open-count, body.player-open .open-count {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  pointer-events: auto;
+  transition: opacity .4s ease, transform .4s var(--ease), visibility 0s, left .3s var(--ease);
+}
+
+/* barra de volume aberta: o olho acompanha a expansao e fica depois dela */
+.volume-control.vol-open + .open-count { left: 168px; }
 
 .open-count svg { width: 16px; height: 16px; flex: none; }
 .open-count[hidden] { display: none; }
