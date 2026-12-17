@@ -9,7 +9,6 @@ minha base é **node**, **react** e **typescript**. hoje o foco é **linux**, **
 <div align="center">
 <img src="https://img.shields.io/badge/Linux-0D0D0D?style=for-the-badge&logo=linux&logoColor=E5E5E5" alt="Linux" />
 <img src="https://img.shields.io/badge/Python-0D0D0D?style=for-the-badge&logo=python&logoColor=E5E5E5" alt="Python" />
-<img src="https://img.shields.io/badge/Git-0D0D0D?style=for-the-badge&logo=git&logoColor=E5E5E5" alt="Git" />
 <img src="https://img.shields.io/badge/GitHub-0D0D0D?style=for-the-badge&logo=github&logoColor=E5E5E5" alt="GitHub" />
 <img src="https://img.shields.io/badge/Cloud-0D0D0D?style=for-the-badge&logo=icloud&logoColor=E5E5E5" alt="Cloud" />
 <img src="https://img.shields.io/badge/IAM-0D0D0D?style=for-the-badge&logo=auth0&logoColor=E5E5E5" alt="IAM" />
@@ -40,9 +39,9 @@ componho nas horas vagas. fundei a **uzzo solutions** e sigo entre produto e a d
 
 <div align="center">
 <a href="https://pedrofoggiato.com/bio/"><img src="./assets/icon-bio.svg" height="26" alt="bio" /></a> &nbsp;
-<a href="https://www.youtube.com/@pedrofoggiato"><img src="https://cdn.simpleicons.org/youtube/E5E5E5" height="26" alt="YouTube" /></a> &nbsp;
-<a href="https://x.com/pedrofoggiato"><img src="https://cdn.simpleicons.org/x/E5E5E5" height="26" alt="X" /></a> &nbsp;
-<a href="https://instagram.com/pedrofoggiato"><img src="https://cdn.simpleicons.org/instagram/E5E5E5" height="26" alt="Instagram" /></a> &nbsp;
-<a href="https://open.spotify.com/user/31i7nldj4y7vo3gcblcab6moinx4"><img src="https://cdn.simpleicons.org/spotify/E5E5E5" height="26" alt="Spotify" /></a> &nbsp;
+<a href="https://www.youtube.com/@pedrofoggiato"><img src="./assets/icon-youtube.svg" height="26" alt="YouTube" /></a> &nbsp;
+<a href="https://x.com/pedrofoggiato"><img src="./assets/icon-x.svg" height="26" alt="X" /></a> &nbsp;
+<a href="https://instagram.com/pedrofoggiato"><img src="./assets/icon-instagram.svg" height="26" alt="Instagram" /></a> &nbsp;
+<a href="https://open.spotify.com/user/31i7nldj4y7vo3gcblcab6moinx4"><img src="./assets/icon-spotify.svg" height="26" alt="Spotify" /></a> &nbsp;
 <a href="https://www.linkedin.com/in/pedrofoggiato/"><img src="./assets/icon-linkedin.svg" height="26" alt="LinkedIn" /></a>
 </div>
