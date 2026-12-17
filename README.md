@@ -6,7 +6,7 @@
 
 </div>
 
-<img src="./assets/section-divider-3.svg" alt="" width="100%" />
+<img src="./assets/section-divider-4.svg" alt="" width="100%" />
 
 ### oi, sou o pedro (`@pdr0`)
 
@@ -26,7 +26,7 @@ full stack developer (**node**, **react**, **typescript**) migrando pra **devsec
 <img src="https://img.shields.io/badge/React-0D0D0D?style=for-the-badge&logo=react&logoColor=E5E5E5" alt="React" />
 </div>
 
-<img src="./assets/section-divider-3.svg" alt="" width="100%" />
+<img src="./assets/section-divider-4.svg" alt="" width="100%" />
 
 ```yaml
 stack & estudos:
@@ -39,7 +39,7 @@ stack & estudos:
 
 lab 001 — sudoers mal configurado → root: [vídeo](https://youtu.be/bPdpXPVz1OI) · [artigo](https://pedrofoggiato.com/blog/sudoers-least-privilege-find-root/)
 
-<img src="./assets/section-divider-3.svg" alt="" width="100%" />
+<img src="./assets/section-divider-4.svg" alt="" width="100%" />
 
 ### fora do terminal
 
