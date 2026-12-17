@@ -27,7 +27,7 @@ stack & estudos:
     - security-labs: "laboratórios práticos (ex: sudoers mal configurado -> root)"
 ```
 
-lab 001 — sudoers mal configurado → root: [vídeo](https://youtu.be/bPdpXPVz1OI) · [artigo](https://pedrofoggiato.com/blog/sudoers-least-privilege-find-root/)
+lab 001 — sudoers mal configurado → root: [em breve]
 
 *permissão aparente não é capacidade real.*
 
