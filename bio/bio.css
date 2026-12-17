@@ -497,7 +497,23 @@ body.player-loading .avatar { animation-play-state: paused; }
 .cover-btn:hover .cover-img { filter: brightness(0.8); }
 .cover-btn:active { transform: scale(0.97); }
 
-.player-body { flex: 1; min-width: 0; }
+.player-body { flex: 1; min-width: 0; padding-right: 40px; }
+
+/* spotify mora no canto superior direito do player */
+.player-spotify {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--sub);
+  transition: color 0.25s ease, background 0.25s ease;
+}
+.player-spotify svg { width: 19px; height: 19px; }
+.player-spotify:hover { color: #fff; background: rgba(77, 107, 255, 0.18); }
 
 .track-title {
   margin: 0;
