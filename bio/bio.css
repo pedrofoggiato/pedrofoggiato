@@ -519,6 +519,7 @@ body.player-loading .avatar { animation-play-state: paused; }
   50% { transform: scale(1.07); box-shadow: 0 0 0 8px rgba(109, 135, 255, 0); }
 }
 .cover-btn svg[hidden] { display: none !important; }
+.cover-btn #iconPlay, .cover-btn #iconPause { display: none !important; }
 
 .cover-btn:hover { transform: scale(1.04); }
 .cover-btn:hover .cover-img { filter: brightness(0.8); }
