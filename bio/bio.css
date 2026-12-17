@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 115;
+  --bio-v: 116;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -1669,13 +1669,7 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
   .links{gap:6px;margin-top:7px}.profile .bio{font-size:11.5px}
   .sheet-cta{min-height:44px}
 }
-/* sem backdrop-filter / reduced-transparency */
-@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-  .under-card{background:rgba(5,7,14,.92)}
-}
-@media (prefers-reduced-transparency:reduce){
-  .under-card{background:rgba(5,7,14,.94);-webkit-backdrop-filter:none;backdrop-filter:none}
-}
+/* card de trás nunca ganha fundo: fechado ele é invisível, só a fresta */
 @media (forced-colors:active){
   .card,.under-card,.link-btn,.icon-btn,.player{border:1px solid CanvasText;background:Canvas;color:CanvasText;forced-color-adjust:none}
   .link-btn,.icon-btn{color:LinkText}
