@@ -173,6 +173,7 @@ input[type="range"]:focus-visible {
   /* svh pra não pular com a barra do navegador; dvh pula */
   height: 100vh;
   height: 100svh;
+  container-type: size;
   overflow: hidden;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1845,4 +1846,43 @@ body.gyro-on .bg { will-change: transform; }
   .card,.under-card{scrollbar-width:none;overscroll-behavior:contain}
   .card::-webkit-scrollbar,.under-card::-webkit-scrollbar{display:none}
   .card a,.card button,.under-card a,.under-card button{touch-action:pan-y}
+}
+
+/* altura real (svh) manda na compactacao: a media query de altura usa a
+   viewport grande e nao enxerga a barra do navegador comendo a tela */
+@container (max-width: 640px) and (max-height: 700px) {
+  body.player-open .stage { padding-top: max(76px, calc(env(safe-area-inset-top) + 68px)); }
+  .stage .card { padding-top: 10px; padding-bottom: 8px; }
+  .stage .profile h1 { font-size: 24px; }
+  .stage .bio { font-size: 12px; }
+  .stage .socials { margin-top: 6px; gap: 8px; }
+  .stage .icon-btn { width: 36px; height: 36px; }
+  .stage .player { padding-top: 7px; padding-bottom: 7px; margin-top: 8px; }
+  .stage .cover-btn { width: 44px; height: 44px; }
+  .stage .links { gap: 6px; margin-top: 8px; }
+  .stage .link-btn { min-height: 36px; }
+  .stage .under-card { padding-top: 24px; }
+}
+@container (max-width: 640px) and (max-height: 700px) and (orientation: portrait) {
+  .stage .under-card { padding-bottom: 34px; }
+  .stage .close-handle { bottom: 2px; padding: 10px 40px; min-height: 36px; }
+  body.player-open .stage .close-handle {
+    position: fixed;
+    bottom: max(24px, calc(env(safe-area-inset-bottom, 0px) + 16px));
+  }
+  .stage .stack { scale: .92; }
+}
+@container (max-width: 640px) and (max-height: 600px) and (orientation: portrait) {
+  body.player-open .stage { padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+  .stage .stack { scale: .85; }
+  .stage .profile h1 { font-size: 21px; }
+  .stage .handles { margin-top: 2px; font-size: 10.5px; }
+  .stage .status { margin-top: 3px; font-size: 10.5px; }
+  .stage .bio { font-size: 11.5px; line-height: 1.32; margin-top: 4px; }
+  .stage .socials { margin-top: 5px; }
+  .stage .icon-btn { width: 32px; height: 32px; }
+  .stage .player { margin-top: 6px; }
+  .stage .link-btn { min-height: 34px; }
+  .stage .under-card { padding-top: 18px; }
+  .stage .open-count { margin-top: 6px; }
 }
