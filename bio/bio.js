@@ -14,7 +14,12 @@
   ].join("\n");
   var eggText = eggArt + "\n\nvocê não devia estar aqui.\nmas já que está: bem-vindo ao wired.\n— pdr";
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
+  // failsafe de 4s (index.html) só morre no ready: exceção no meio deixa
+  // o timer disparar e liberar links/player em vez de inert pra sempre
+  function bioReady() {
+    window.__bioReady = true;
+    if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
+  }
   var bioVer = "";
   try { bioVer = window.getComputedStyle(document.documentElement).getPropertyValue("--bio-v").replace(/\s+/g, ""); } catch (e) {}
   // versão vem do ?v= do script; hardcoded quebraria no próximo bump
@@ -34,8 +39,11 @@
   var startY = null;
   var cStartY = null;
   var playPending = false;
-  // ?buffering=1 (só bio-teste): trava o player em loading pra avaliar o visual
-  var forceBuffering = /\/bio-teste\//.test(location.pathname) && /[?&]buffering=1(?:&|#|$)/.test(location.search + location.hash);
+  // diagnóstico em produção só com ?debug=1 explícito: sem ele, ?debug
+  // solto, ?buffering=1 e ?gyro=1 não fazem nada. wired() fica.
+  var dbgOn = /[?&]debug=1(?:&|$)/.test(location.search);
+  // ?debug=1&buffering=1: trava o player em loading pra avaliar o visual
+  var forceBuffering = dbgOn && /[?&]buffering=1(?:&|#|$)/.test(location.search + location.hash);
   var typoWords = ["NO RACE", "NO NATION", "WEIRD", "NAVI", "PROTOCOL 7"];
   var typoIdx = 0;
   var typoRevealed = false;
@@ -49,7 +57,6 @@
   var lFonts = !(document.fonts && document.fonts.ready);
   var lFlux = false;
   var lAvatar = false;
-  var lLain = false;
   var audioWarm = false;
   // download passa por aqui; não recarregar com play na fila nem tocando
   function ensureLoaded(force) {
@@ -80,7 +87,7 @@
     }
     window.setTimeout(applyDone, waitMs);
   }
-  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar && lLain) hideLoader(); }
+  function loaderCheck() { if (lDom && lFonts && lFlux && lAvatar) hideLoader(); }
   function loaderFluxDone() {
     if (lFlux) return;
     lFlux = true;
@@ -104,10 +111,24 @@
     } else {
       setAvatar();
     }
-    function setLain() { if (lLain) return; lLain = true; loaderCheck(); }
+    // lain fora do gate: entra com fade quando decodificar, sem segurar a entrada
     var lainImgL = document.querySelector(".lain-1");
-    if (lainImgL && lainImgL.decode) { try { lainImgL.decode().then(setLain, setLain); } catch (e) { setLain(); } window.setTimeout(setLain, 1200); }
-    else setLain();
+    if (lainImgL && lainImgL.decode) {
+      lainImgL.classList.add("lain-pending");
+      var showLain = function () {
+        // decodificou atrás do loader: aparece sem fade, igual ao aprovado
+        if (performance.now() - loaderT0 < 350) {
+          lainImgL.style.transition = "none";
+          lainImgL.classList.remove("lain-pending");
+          void lainImgL.offsetWidth;
+          lainImgL.style.transition = "";
+        } else {
+          lainImgL.classList.remove("lain-pending");
+        }
+      };
+      try { lainImgL.decode().then(showLain, showLain); } catch (e) { showLain(); }
+      window.setTimeout(showLain, 1200); // decode pendurado não some com ela
+    }
     if (!document.getElementById("fluxBg")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
     // áudio não segura o loader; baixa no idle ou no primeiro gesto
@@ -178,8 +199,8 @@
   var errorBox = document.getElementById("playerError");
   var playerEl = document.querySelector(".player");
 
-  // ?debug na URL mostra o log na tela (pra testar no aparelho dos outros)
-  var dbgOn = /[?&]debug/.test(location.search);
+  // ?debug=1 mostra o log na tela (pra testar no aparelho dos outros);
+  // dbgOn é definido lá em cima, junto do gate de diagnóstico
   var dbgLines = [];
   function dbg(msg) {
     if (!dbgOn) return;
@@ -303,6 +324,10 @@
   }
   document.addEventListener("visibilitychange", function () {
     if (document.hidden) finishFadeNow();
+    // trocar de app/aba no meio do arraste: pointerup/cancel nem sempre
+    // chega, e estado órfão mata drag, tease e gyro. nenhum gesto
+    // legítimo atravessa uma troca de visibilidade.
+    if (window.__bioCancelDrags) window.__bioCancelDrags();
   });
   function startFade(target, durMs, onDone, isOut) {
     if (!audio) return;
@@ -431,15 +456,31 @@
   }
 
   var watchdogTimer = null;
+  var watchdogBufferedEnd = 0;
+  var watchdogRearms = 0;
   var lastProgressTime = -1;
+  function bufferedEnd() {
+    try {
+      if (audio && audio.buffered && audio.buffered.length) return audio.buffered.end(audio.buffered.length - 1);
+    } catch (e) {}
+    return 0;
+  }
   function clearWatchdog() { if (watchdogTimer) { window.clearTimeout(watchdogTimer); watchdogTimer = null; } if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; } }
-  function armWatchdog(gen) {
+  function armWatchdog(gen, rearmed) {
     clearWatchdog();
+    if (!rearmed) watchdogRearms = 0;
     if (audio) lastProgressTime = audio.currentTime;
+    watchdogBufferedEnd = bufferedEnd();
     watchdogTimer = window.setTimeout(function () {
       watchdogTimer = null;
       if (gen !== undefined && gen !== playGen) return;
       if (opened && wantPlay && playerState === "loading" && audio && audio.readyState < 3) {
+        // rede lenta baixando não é erro: buffer cresceu, espera mais um ciclo
+        if (watchdogRearms < 4 && bufferedEnd() > watchdogBufferedEnd + 0.1) {
+          watchdogRearms++;
+          armWatchdog(gen, true);
+          return;
+        }
         playPending = false;
         setPlayerState("error", "watchdog-progresso");
         if (errorBox) { errorBox.hidden = false; if (window.__bioPlaceHandle) window.__bioPlaceHandle(); }
@@ -1031,10 +1072,18 @@
     function placeHandle() {
       var ch = document.getElementById("closeHandle");
       if (!ch) return;
-      if (sheet && sheet.offsetHeight > 0 && !sheet.classList.contains("prompt-hide")) sheet.dataset.h = String(sheet.offsetHeight);
       if (isLandscape()) { ch.style.top = ""; return; }
-      var sheetH = Number(sheet && sheet.dataset.h) || (sheet ? sheet.offsetHeight : 0);
-      if (opened) ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheetH - 10) + "px";
+      // pad = margin-top cheio do hint - 10, medido com ele visível; a conta
+      // usa a ocupação atual do sheet, senão resize com card aberto subtrai
+      // o hint 2x (offsetHeight já não o contém depois do colapso)
+      if (sheet && !sheet.classList.contains("prompt-hide") && sheet.offsetHeight > 0) {
+        sheet.dataset.pad = String((parseFloat(window.getComputedStyle(sheet).marginTop) || 0) - 10);
+      }
+      if (!opened) return;
+      var sheetNow = sheet ? sheet.offsetHeight + (parseFloat(window.getComputedStyle(sheet).marginTop) || 0) : 0;
+      var pad = Number(sheet && sheet.dataset.pad);
+      if (!isFinite(pad)) pad = 8; // margin 18 - 10, se nunca medido (abriu em landscape)
+      ch.style.top = (underCard.offsetTop + underCard.offsetHeight - sheetNow + pad) + "px";
     }
     window.__bioPlaceHandle = placeHandle;
     var resizeRaf = null;
@@ -1585,7 +1634,16 @@
         if (stackEl) { stackEl.classList.remove("dragging"); stackEl.style.transform = ""; }
         if (lainStage) lainStage.classList.remove("dragging");
         setLainShift(0);
-        if (!opened && !failOpen) { applyTuck(); animateLandscapeAux(0); }
+        if (!opened && !failOpen) {
+          applyTuck(); animateLandscapeAux(0);
+          // espelha o endDrag: tease volta a poder rodar após o cancel
+          teaseCycles = Math.min(teaseCycles, 2); scheduleTease();
+        } else if (opened) {
+          underCard.style.transform = isLandscape() ? landscapeTransform(0, 1) : "translateY(0px)";
+          if (stackEl) stackEl.style.transform = isLandscape() ? "" : "translateY(" + (-currentTuck / 2) + "px)";
+          clipUnder(); animateLandscapeAux(1);
+          if (!isLandscape()) setLainShift(currentTuck * 0.35);
+        }
       }
       if (cStartY !== null) {
         cStartY = null; cStartX = null; closePid = null;
@@ -1599,13 +1657,18 @@
           clipUnder();
           animateLandscapeAux(1);
           if (!isLandscape()) setLainShift(currentTuck * 0.35);
+        } else if (!failOpen) {
+          if (stackEl) stackEl.style.transform = "";
+          setLainShift(0);
+          applyTuck(); animateLandscapeAux(0);
+          teaseCycles = Math.min(teaseCycles, 2); scheduleTease();
         }
       }
     };
     scheduleTease();
-    window.__bioReady = true;
+    bioReady();
   } else {
-    window.__bioReady = true;
+    bioReady();
   }
 
   function initScramble(el) {
@@ -1642,7 +1705,7 @@
     var SCRAMBLE_CHARS = ".:";
     var frameMod = (el.closest && el.closest(".typographics")) ? 4 : 2;
     var RADIUS = 100, SPEED = 0.5;
-    var raf = null, hovering = false, mx = -9999, my = -9999, frameCount = 0;
+    var raf = null, forceTimer = null, hovering = false, mx = -9999, my = -9999, frameCount = 0;
     var introStart = null, introDur = 1200;
     var forceScramble = false;
 
@@ -1683,10 +1746,21 @@
         }
       });
       if (introStart !== null && progress >= 1) { introStart = null; restore(); }
-      if (hovering || introStart !== null || moving > 0) raf = requestAnimationFrame(loop);
+      if (forceScramble && !hovering && introStart === null) {
+        // decorativo só troca a cada frameMod frames; entre trocas, timer basta
+        raf = null;
+        forceTimer = window.setTimeout(function () {
+          forceTimer = null;
+          frameCount += frameMod - 1 - (frameCount % frameMod);
+          kick();
+        }, frameMod * 16.7);
+      } else if (hovering || introStart !== null || moving > 0) raf = requestAnimationFrame(loop);
       else { raf = null; restore(); }
     }
-    function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+    function kick() {
+      if (forceTimer && (hovering || introStart !== null)) { window.clearTimeout(forceTimer); forceTimer = null; }
+      if (!raf && !forceTimer) raf = requestAnimationFrame(loop);
+    }
 
     el.__replayScramble = function () {
       introStart = performance.now();
@@ -1725,7 +1799,13 @@
     /* começa ilegível; clique revela, clique de novo esconde */
     var rotSquaresTimer = null;
     function applyTypoState() {
-      if (!window.matchMedia("(min-width: 821px)").matches) return;
+      if (!window.matchMedia("(min-width: 821px)").matches) {
+        if (rotSquaresTimer) { window.clearInterval(rotSquaresTimer); rotSquaresTimer = null; }
+        Array.prototype.forEach.call(typoZone.querySelectorAll(".scramble-text"), function (el) {
+          if (el.__setForceScramble) el.__setForceScramble(false);
+        });
+        return;
+      }
       typoZone.classList.toggle("typo-revealed", typoRevealed);
       var rot = document.getElementById("typoRotator");
       if (typoRevealed) {
@@ -1935,8 +2015,8 @@
           var draggingNow = startY !== null || cStartY !== null || document.body.classList.contains("teasing");
           if (draggingNow) {
             if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
-          } else if (!coarsePointer || now - fluxLastDraw >= 33) {
-            // mobile ~30fps, metade do custo
+          } else if (now - fluxLastDraw >= 33) {
+            // ~30fps em tudo: cortina lenta, metade do custo (shader + backdrop)
             fluxLastDraw = now;
             drawFlux(now);
           }
@@ -1986,14 +2066,14 @@
     }, 3400);
   }
 
-  /* gyro (só bio-teste): inclina card + parallax, só transform.
-     android liga direto; ios fica fora (decisão minha, sem aviso nativo).
+  /* gyro (produção, feature aprovada): inclina card + parallax, só transform.
+     android liga direto, sem permissão; ios fica fora (decisão minha, sem aviso nativo).
      brave bloqueia sensor -> fallback deslizando o dedo.
-     ?gyro=1 = diag na tela.
+     ?debug=1&gyro=1 = diag na tela (só o overlay é diagnóstico, o gyro não).
      sem gate pointer:coarse (modo desktop reporta fine e não registrava)
      e perspective() no transform, senão o rotate some. */
   try { (function initGyro() {
-    var gyroDiag = /\/bio-teste\//.test(location.pathname) && /[?&]gyro=1(?:&|#|$)/.test(location.search + location.hash);
+    var gyroDiag = dbgOn && /[?&]gyro=1(?:&|#|$)/.test(location.search + location.hash);
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -2101,6 +2181,7 @@
       window.addEventListener("pointermove", onPointerParallax, { passive: true });
       window.addEventListener("pointerup", resetParallax, { passive: true });
       window.addEventListener("pointercancel", resetParallax, { passive: true });
+      document.addEventListener("visibilitychange", function () { if (document.hidden) resetParallax(); });
     }
     function onOrient(e) {
       diagState.events++;

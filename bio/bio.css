@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 116;
+  --bio-v: 117;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -308,7 +308,9 @@ h1 {
   margin: 22px 0 4px;
 }
 
+/* área de toque maior que o círculo */
 .icon-btn {
+  position: relative;
   width: 44px;
   height: 44px;
   border-radius: 50%;
@@ -378,6 +380,8 @@ h1 {
   transition: transform 0.25s var(--ease);
 }
 
+.icon-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
+
 .cover-img {
   display: block;
   width: 100%;
@@ -397,7 +401,10 @@ h1 {
 }
 
 /* buffering: desfoca o player e reaproveita os quadradinhos do loader */
-.player .cover-btn, .player .player-body {
+.player .cover-btn {
+  transition: filter 0.35s ease, opacity 0.35s ease, transform 0.25s var(--ease);
+}
+.player .player-body {
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
 .player.is-loading .cover-btn,
@@ -465,6 +472,7 @@ h1 {
 .buffer-note { display: none; }
 body.player-loading .avatar { animation-play-state: paused; }
 .retry-btn {
+  position: relative;
   margin-left: 6px;
   padding: 2px 8px;
   border: 1px solid rgba(140, 175, 255, 0.5);
@@ -521,15 +529,18 @@ body.player-loading .avatar { animation-play-state: paused; }
   text-align: center;
 }
 
+.retry-btn::after{content:"";position:absolute;inset:-12px -6px}
+
 input[type="range"] {
   flex: 1;
   min-width: 0;
   -webkit-appearance: none;
   appearance: none;
-  height: 22px;
+  height: 44px;
   background: transparent;
   cursor: pointer;
   margin: 0;
+  margin-block: -11px;
 }
 
 input[type="range"]::-webkit-slider-runnable-track {
@@ -727,10 +738,9 @@ body.playing .volume-control, body.player-open .volume-control {
 
 .link-btn:active { transform: translateY(0); }
 
+.link-btn.featured{border:1px solid rgba(140,175,255,.38);background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24)}
 .link-btn.featured .ic { color: #fff; }
-.link-btn.featured:hover {
-  border: 1px solid rgba(140, 175, 255, 0.65);
-}
+.link-btn.featured:hover{transform:none;background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24);border-color:rgba(140,175,255,.65)}
 
 @media (min-width: 820px) {
   .bg { background-position: center 28%; }
@@ -768,6 +778,7 @@ body.playing .volume-control, body.player-open .volume-control {
 .stack.teasing .sheet-copy::before { opacity: 0.75; }
 
 .hint-side { display: none; }
+.hint-down,.hint-side{padding-left:.32em}
 .sheet-cta {
   display: inline-flex;
   flex-direction: column;
@@ -834,11 +845,19 @@ body.playing .volume-control, body.player-open .volume-control {
   touch-action: none;
 }
 
+.card,.under-card{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.card img,.under-card img{-webkit-user-drag:none;user-drag:none}
+body.dragging{cursor:grabbing}
+body.dragging *{cursor:grabbing!important}
+a,button,input{-webkit-tap-highlight-color:transparent}
 .under-card.dragging { transition: none; cursor: grabbing; }
 .under-card.is-open { touch-action: none; cursor: default; }
 
 /* não desligar o blur no arrasto: some o fosco. o js já alivia o redraw aí */
 
+/* prompt-hide fora do under-card também (landscape) */
+.enter-sheet{transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
+.stack>.enter-sheet{touch-action:none;user-select:none;-webkit-user-select:none}
 .under-card .enter-sheet {
   margin-top: 18px;
   padding: 10px 0 4px;
@@ -870,13 +889,14 @@ body.playing .volume-control, body.player-open .volume-control {
   font-family: "IBM Plex Mono", ui-monospace, monospace;
   font-size: 10.5px;
   letter-spacing: 0.14em;
-  color: rgba(214, 224, 248, 0.55);
+  color: rgba(235, 240, 255, 0.9);
   user-select: none;
   cursor: default;
   animation: copyBreathe 5s ease-in-out infinite alternate;
   transition: color 0.3s ease, transform 0.3s var(--ease), letter-spacing 0.3s var(--ease);
 }
 
+@keyframes copyBreathe{from{opacity:.75}to{opacity:1}}
 .copyright:hover {
   color: rgba(235, 240, 255, 0.95);
   transform: translateY(-2px);
@@ -1049,6 +1069,7 @@ body.playing .volume-control, body.player-open .volume-control {
 }
 
 .lain-1 { opacity: 1; }
+.lain-1.lain-pending { opacity: 0; }
 
 .stack.peek-lain .lain-1 { opacity: 0; }
 
@@ -1256,8 +1277,11 @@ body.peek-lain .lain-out {
     animation: none !important;
     transition: none !important;
   }
+  /* loaderKill fora do reduced-motion: ele precisa sumir mesmo assim */
+  .loader { animation: loaderKill 0s linear 3.4s forwards !important; }
 }
 
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 /* fail-open se o JS morrer */
 .js-failsafe .loader { display: none !important; }
 .js-failsafe .under-card { transform: none !important; margin-bottom: 0 !important; clip-path: none !important; }
@@ -1265,6 +1289,12 @@ body.peek-lain .lain-out {
 .js-failsafe .under-card .player,
 .js-failsafe .under-card .links,
 .js-failsafe .under-card #playerError { opacity: 1 !important; transform: none !important; }
+/* fail-open pode rolar */
+.js-failsafe,.js-failsafe body{overflow:auto!important}
+.js-failsafe .stage{height:auto!important;min-height:100svh;overflow:visible!important}
+.js-failsafe .stack{transform:none!important;max-height:none}
+.js-failsafe .close-handle{display:none!important}
+body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-copy{display:none!important}
 /* altura: encolhe em vez de rolar, sem JS */
 .stack { max-height: 100%; min-height: 0; }
 
@@ -1287,6 +1317,16 @@ body.peek-lain .lain-out {
   .sheet-cta { min-height: 48px; padding: 8px 20px; }
 }
 
+/* portrait baixo: compacta + espaço pra barrinha */
+@media (orientation:portrait) and (max-height:670px) and (min-height:641px){
+  .stage{padding-bottom:34px}
+  .card{padding-top:14px;padding-bottom:12px}
+  .avatar-wrap{width:64px;height:64px}
+  .profile h1{font-size:26px}.profile .status{margin-top:5px}.profile .bio{margin-top:6px;font-size:13px;line-height:1.4}
+  .socials{gap:7px}.icon-btn{width:36px;height:36px}
+  .link-btn{min-height:44px}.sheet-cta{min-height:44px}
+}
+
 @media (max-height: 640px) {
   .card { padding-top: 16px; padding-bottom: 14px; border-radius: 24px; }
   .avatar-wrap { width: 72px; height: 72px; margin-bottom: 8px; }
@@ -1306,6 +1346,18 @@ body.peek-lain .lain-out {
   .sheet-cta { min-height: 42px; font-size: 12px; }
   .sheet-chev { width: 20px; height: 20px; }
   .copyright { bottom: 8px; font-size: 9.5px; }
+  .devsecops-note { top: 8px; left: 14px; }
+}
+
+@media (orientation:portrait) and (max-height:575px) and (min-height:481px){
+  .stage{padding-bottom:34px}
+  .card{padding-top:12px;padding-bottom:10px}
+  .avatar-wrap{width:56px;height:56px}
+  .profile h1{font-size:23px}.profile .status{margin-top:4px;font-size:11px}.profile .bio{margin-top:5px;font-size:12.5px;line-height:1.38}
+  .socials{gap:6px}.icon-btn{width:34px;height:34px}.icon-btn svg{width:16px;height:16px}
+  .player{padding:8px 11px}.cover-btn{width:40px;height:40px}
+  .link-btn{min-height:42px;font-size:14px}.sheet-cta{min-height:42px}
+  .under-card{padding-top:40px;padding-bottom:12px}
 }
 
 /* landscape / janela baixa: card compacto */
@@ -1330,6 +1382,8 @@ body.peek-lain .lain-out {
   .devsecops-note { display: none; }
   .lain-stage, .lain-out { display: none; }
 }
+
+@media (orientation:portrait){.stage{padding-bottom:max(34px,clamp(14px,3svh,40px))}}
 
 /* coluna = avatar do tier; 74px fixo cobria o nome */
 @media (max-width: 640px) and (max-height: 780px) {
@@ -1589,31 +1643,11 @@ body.gyro-on .bg { will-change: transform; }
   .sheet-cta { min-height: 32px; }
 }
 
-/* v12 */
-.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
-.card,.under-card{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.card img,.under-card img{-webkit-user-drag:none;user-drag:none}
-body.dragging{cursor:grabbing}
-body.dragging *{cursor:grabbing!important}
-a,button,input{-webkit-tap-highlight-color:transparent}
-/* prompt-hide fora do under-card também (landscape) */
-.enter-sheet{transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
+/* daqui pra baixo é override de propósito: precisa vencer tier e
+   landscape acima na cascata. não subir pra junto da regra base. */
 .enter-sheet.prompt-hide{max-height:0!important;margin-top:0!important;padding-top:0!important;padding-bottom:0!important;opacity:0!important;pointer-events:none;visibility:hidden;transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear .55s}
-.stack>.enter-sheet{touch-action:none;user-select:none;-webkit-user-select:none}
-.hint-down,.hint-side{padding-left:.32em}
 
-.link-btn.featured{border:1px solid rgba(140,175,255,.38);background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24)}
-.link-btn.featured:hover{transform:none;background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24);border-color:rgba(140,175,255,.65)}
-.player .cover-btn{transition:filter .35s ease,opacity .35s ease,transform .25s var(--ease)}
 
-.copyright{color:rgba(235,240,255,.9)}
-@keyframes copyBreathe{from{opacity:.75}to{opacity:1}}
-/* área de toque maior */
-.icon-btn{position:relative}
-.icon-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
-.retry-btn{position:relative}
-.retry-btn::after{content:"";position:absolute;inset:-12px -6px}
-input[type="range"]{height:44px;margin-block:-11px}
 /* sem hover de verdade, neutraliza */
 @media not ((any-hover:hover) and (any-pointer:fine)){
   .icon-btn:hover,.link-btn:hover,.cover-btn:hover{transform:none}
@@ -1623,45 +1657,22 @@ input[type="range"]{height:44px;margin-block:-11px}
   .copyright:hover{transform:none;letter-spacing:.14em}
   .close-handle:hover .close-dash{transform:none}
 }
-/* fail-open pode rolar */
-.js-failsafe,.js-failsafe body{overflow:auto!important}
-.js-failsafe .stage{height:auto!important;min-height:100svh;overflow:visible!important}
-.js-failsafe .stack{transform:none!important;max-height:none}
-.js-failsafe .close-handle{display:none!important}
-body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-copy{display:none!important}
-/* portrait baixo: compacta + espaço pra barrinha */
-@media (orientation:portrait) and (max-height:670px) and (min-height:641px){
-  .stage{padding-bottom:34px}
-  .card{padding-top:14px;padding-bottom:12px}
-  .avatar-wrap{width:64px;height:64px}
-  .profile h1{font-size:26px}.profile .status{margin-top:5px}.profile .bio{margin-top:6px;font-size:13px;line-height:1.4}
-  .socials{gap:7px}.icon-btn{width:36px;height:36px}
-  .link-btn{min-height:44px}.sheet-cta{min-height:44px}
-}
-@media (orientation:portrait) and (max-height:575px) and (min-height:481px){
-  .stage{padding-bottom:34px}
-  .card{padding-top:12px;padding-bottom:10px}
-  .avatar-wrap{width:56px;height:56px}
-  .profile h1{font-size:23px}.profile .status{margin-top:4px;font-size:11px}.profile .bio{margin-top:5px;font-size:12.5px;line-height:1.38}
-  .socials{gap:6px}.icon-btn{width:34px;height:34px}.icon-btn svg{width:16px;height:16px}
-  .player{padding:8px 11px}.cover-btn{width:40px;height:40px}
-  .link-btn{min-height:42px;font-size:14px}.sheet-cta{min-height:42px}
-  .under-card{padding-top:40px;padding-bottom:12px}
-}
-@media (orientation:portrait){.stage{padding-bottom:max(34px,clamp(14px,3svh,40px))}}
 @media (max-width:360px){
   .profile .handles{font-size:10.5px;letter-spacing:.04em}
   .avatar-wrap{width:64px;height:64px}
   .profile{grid-template-columns:64px 1fr;column-gap:11px}
   .profile h1{font-size:26px}
 }
-@media (max-height:640px){.devsecops-note{top:8px;left:14px}}
 @media (max-width:340px){.sheet-cta{font-size:11.5px;letter-spacing:.24em;padding:10px 14px}}
 
 @media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
   .socials{grid-template-columns:repeat(6,minmax(0,1fr));max-width:100%}
   .icon-btn{width:100%;max-width:36px;aspect-ratio:1;height:auto;min-height:32px}
   .sheet-cta{min-height:44px}
+}
+@media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
+  .card,.under-card{-webkit-touch-callout:none}
+  .card a,.card button,.under-card a,.under-card button{touch-action:none;-webkit-user-drag:none}
 }
 @media (orientation:landscape) and (max-height:340px) and ((pointer:coarse) or (hover:none)){
   .link-btn{min-height:34px;padding:4px 12px;font-size:13px}
@@ -1677,12 +1688,31 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
   .sheet-cta,.copyright{color:CanvasText}
   .stack::after{color:CanvasText;text-shadow:none}
 }
-/* loaderKill fora do reduced-motion */
-@media (prefers-reduced-motion:reduce){
-  .loader{animation:loaderKill 0s linear 3.4s forwards!important}
-}
 
-@media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
-  .card,.under-card{-webkit-touch-callout:none}
-  .card a,.card button,.under-card a,.under-card button{touch-action:none;-webkit-user-drag:none}
+
+/* altura extrema: scroll de emergência. acima de 340px nada muda.
+   espelha o fail-open: quem rola é a página, não a stage
+   (stage com overflow-y:auto + place-items:center cortaria o topo). */
+@media (max-height:340px){
+  html,body{height:auto;overflow-x:hidden;overflow-y:auto}
+  .stage{height:auto;min-height:100svh;overflow:visible}
+  .stack{max-height:none}
+  /* aberto: o translateY(-tuck/2) do JS jogaria o topo do card pra
+     cima da origem do scroll (inalcançável) e o margin-bottom:-tuck
+     esconderia o fim do under-card. zerar os dois reproduz a mesma
+     posição final de quando cabe e, quando não cabe, tudo é rolável. */
+  .stack.is-open{transform:none!important}
+  .stack.is-open .under-card{margin-bottom:0!important}
+  /* pan-y: toque vertical rola a página; drag horizontal do
+     landscape e drag de mouse continuam entregues ao JS */
+  .card,.under-card,.under-card .enter-sheet,.stack>.enter-sheet,.close-handle{touch-action:pan-y}
+}
+/* landscape coarse: painéis são absolutos com altura fixa, scroll de
+   página não alcança o conteúdo interno — quem rola é cada painel.
+   safe center evita o topo inalcançável do center com overflow. */
+@media (orientation:landscape) and (max-height:340px) and ((pointer:coarse) or (hover:none)){
+  .card,.under-card{overflow-y:auto;overflow-x:hidden;justify-content:center;justify-content:safe center}
+  .card,.under-card{scrollbar-width:none;overscroll-behavior:contain}
+  .card::-webkit-scrollbar,.under-card::-webkit-scrollbar{display:none}
+  .card a,.card button,.under-card a,.under-card button{touch-action:pan-y}
 }
