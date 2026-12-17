@@ -37,6 +37,7 @@
   // estado compartilhado declarado num lugar só, antes de quem lê
   var opened = failOpen;
   var syncAmvWithCard = null;
+  var bioCountOpen = null;
   var startY = null;
   var cStartY = null;
   var playPending = false;
@@ -196,6 +197,32 @@
 
   var copyYear = document.getElementById("copyYear");
   if (copyYear) copyYear.textContent = String(new Date().getFullYear());
+
+  // contador de aberturas do segundo card: endpoint público (Abacus), olho + número
+  var countEl = document.getElementById("openCount");
+  var countWrap = document.getElementById("openCountWrap");
+  var opensShown = 0;
+  try { opensShown = parseInt(localStorage.getItem("pdr-opens") || "0", 10) || 0; } catch (e) {}
+  function renderOpens(n) {
+    opensShown = n;
+    if (countEl) countEl.textContent = n.toLocaleString("pt-BR");
+    if (countWrap) countWrap.hidden = false;
+    try { localStorage.setItem("pdr-opens", String(n)); } catch (e) {}
+  }
+  if (countEl && opensShown) renderOpens(opensShown);
+  if (window.fetch) {
+    window.fetch("https://abacus.jasoncameron.dev/get/pedrofoggiato/bio-opens")
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && typeof d.value === "number") renderOpens(d.value); })
+      .catch(function () {});
+  }
+  bioCountOpen = function () {
+    if (!window.fetch) { renderOpens(opensShown + 1); return; }
+    window.fetch("https://abacus.jasoncameron.dev/hit/pedrofoggiato/bio-opens")
+      .then(function (r) { return r.json(); })
+      .then(function (d) { if (d && typeof d.value === "number") renderOpens(d.value); else renderOpens(opensShown + 1); })
+      .catch(function () { renderOpens(opensShown + 1); });
+  };
 
   var audio = document.getElementById("track");
   var playBtn = document.getElementById("playBtn");
@@ -1141,6 +1168,7 @@
       opened = true;
       openedAt = performance.now();
       if (syncAmvWithCard) syncAmvWithCard();
+      if (bioCountOpen) bioCountOpen();
       stopTease();
       teaseOffset = 0;
       grabBase = 0;
