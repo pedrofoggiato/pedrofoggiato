@@ -1,7 +1,5 @@
 <img src="./assets/banner-cd.png" alt="" width="100%" />
 
-<img src="./assets/section-divider-4.svg" alt="" width="100%" />
-
 ### oi, sou o pedro (`@pdr0`)
 
 minha base é **node**, **react** e **typescript**. hoje o foco é **linux**, **redes**, **iam**, **cloud** e **segurança defensiva/ofensiva** — em labs reais, que viram vídeo e artigo.
