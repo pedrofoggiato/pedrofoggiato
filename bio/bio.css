@@ -699,7 +699,8 @@ body.playing .volume-control, body.player-open .volume-control {
 
 .open-count {
   position: fixed;
-  top: max(0px, env(safe-area-inset-top));
+  top: 2px;
+  top: calc(env(safe-area-inset-top, 0px) + 2px);
   left: 56px;
   z-index: 5;
   height: 44px;
@@ -709,6 +710,7 @@ body.playing .volume-control, body.player-open .volume-control {
   color: #ffffff;
   font-family: ui-monospace, monospace;
   font-size: 12px;
+  line-height: 1;
   letter-spacing: .06em;
   opacity: 0;
   visibility: hidden;
