@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 17;
+  --bio-v: 18;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -18,8 +18,7 @@
 
 * { box-sizing: border-box; }
 
-/* viewport fixa, sem scroll nenhum: os cards se adaptam à altura da tela
-   (tiers de compactação no fim do arquivo), a página nunca rola */
+/* sem scroll: o card se adapta à altura (tiers no fim do arquivo) */
 html, body {
   height: 100%;
   overflow: hidden;
@@ -69,7 +68,7 @@ input[type="range"]:focus-visible {
   display: block;
 }
 
-/* tela de entrada: fundo estático borrado do próprio site (blur embutido na imagem) + grão */
+/* loader: blur já vem na imagem, + grão por cima */
 .loader {
   position: fixed;
   inset: 0;
@@ -145,8 +144,7 @@ input[type="range"]:focus-visible {
 
 .stage {
   position: relative;
-  /* svh = altura com a barra de endereço visível: estável desde o primeiro
-     paint, sem pulo quando a barra some/aparece (dvh saltaria) */
+  /* svh pra não pular com a barra do navegador; dvh pula */
   height: 100vh;
   height: 100svh;
   overflow: hidden;
@@ -170,8 +168,7 @@ input[type="range"]:focus-visible {
   background:
     linear-gradient(165deg, rgba(12, 18, 36, 0.3), rgba(5, 8, 20, 0.46)),
     rgba(6, 10, 24, 0.22);
-  /* fosco idêntico ao da produção: backdrop-filter + cópia do canvas com
-     filter blur, mesmos raios/opacidades — inclusive durante o arrasto. */
+  /* fosco = backdrop + cópia borrada do canvas, inclusive arrastando */
   -webkit-backdrop-filter: blur(22px) saturate(80%);
   backdrop-filter: blur(22px) saturate(80%);
   box-shadow:
@@ -181,8 +178,7 @@ input[type="range"]:focus-visible {
   transition: transform 0.3s ease-out;
 }
 
-
-/* sem backdrop-filter o card vai opaco (igual produção) */
+/* sem backdrop-filter, card opaco */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .card { background: rgba(5, 7, 14, 0.9); }
 }
@@ -400,10 +396,7 @@ h1 {
   transition: opacity 0.25s ease;
 }
 
-/* buffering na identidade do site: o card da música desfoca/esmaece como a
-   tela de entrada (.loader.done sai em blur) e quem sinaliza é a linguagem
-   do próprio loader — quadradinhos .loader-dots + mono espaçado — com uma
-   barrinha fina embaixo. Nada por cima da capa. */
+/* buffering: desfoca o player e reaproveita os quadradinhos do loader */
 .player .cover-btn, .player .player-body {
   transition: filter 0.35s ease, opacity 0.35s ease;
 }
@@ -621,7 +614,6 @@ body.playing .volume-control, body.player-open .volume-control {
 .volume-control svg { width: 17px; height: 17px; flex: none; }
 .volume-control.muted svg { opacity: 0.45; }
 
-/* barrinha só aparece quando abre pelo ícone */
 .volume-control input[type="range"] {
   flex: none;
   width: 0;
@@ -845,12 +837,7 @@ body.playing .volume-control, body.player-open .volume-control {
 .under-card.dragging { transition: none; cursor: grabbing; }
 .under-card.is-open { touch-action: none; cursor: default; }
 
-/* Blur MANTIDO durante o arrasto (feedback do Pedro: desligar o
-   backdrop-filter/filter no gesto fazia o fosco sumir e o card virar
-   vidro transparente com a cópia nítida atrás — a versão simplificada
-   que ele rejeitou). O custo do gesto é contido sem tocar no visual:
-   o JS já redesenha o flux/cópias a cada 100ms durante o arrasto
-   (contra 33ms parado no mobile) e o movimento é só transform. */
+/* não desligar o blur no arrasto: some o fosco. o js já alivia o redraw aí */
 
 .under-card .enter-sheet {
   margin-top: 18px;
@@ -896,11 +883,6 @@ body.playing .volume-control, body.player-open .volume-control {
   letter-spacing: 0.22em;
 }
 
-@keyframes copyBreathe {
-  from { opacity: 0.55; }
-  to { opacity: 0.9; }
-}
-
 .close-handle {
   position: absolute;
   left: 50%;
@@ -923,7 +905,7 @@ body.playing .volume-control, body.player-open .volume-control {
 .stack.is-open .close-handle {
   opacity: 1;
   visibility: visible;
-  /* sobe a barrinha pra longe da borda inferior do navegador */
+  /* longe da barra do navegador */
   transform: translateY(-18px);
   transition: opacity 0.4s ease 0.2s, transform 0.4s var(--ease) 0.2s, visibility 0s linear 0s;
 }
@@ -1027,13 +1009,13 @@ body.playing .volume-control, body.player-open .volume-control {
     bottom: -8vh;
     width: 148px;
     height: 34vh;
-    /* no mobile ela fica na frente de tudo (toque passa, é pointer-events:none) */
+    /* na frente de tudo no mobile */
     z-index: 40;
   }
   .profile .status { margin-top: 4px; }
   .profile .bio { margin-top: 0; line-height: 1.42; }
 
-  /* card da frente: blur menor + fundo mais opaco escondendo o de trás com metade do custo */
+  /* blur menor no mobile, fundo compensa */
   .card {
     -webkit-backdrop-filter: blur(12px) saturate(80%);
     backdrop-filter: blur(12px) saturate(80%);
@@ -1133,7 +1115,6 @@ body.peek-lain .lain-out {
   transition: opacity 0.5s ease;
 }
 
-/* escondido: os tortinhos somem de vez; só voltam quando revela no clique */
 .typographics:not(.typo-revealed) .typo-floater { opacity: 0; }
 
 .typo-a {
@@ -1192,10 +1173,7 @@ body.peek-lain .lain-out {
 
 .typo-rotator.typo-flip { animation: typoFlip 0.5s ease both; }
 
-/* mobile (pointer coarse, inclui landscape largo que cai na regra de
-   desktop acima): o easter egg NÃO aparece sozinho. Sem revelar, nada
-   legível — rotator, hex e lista somem; só o toque específico no canto
-   inferior esquerdo revela (o JS exige toque curto e parado ali). */
+/* pointer coarse (inclui landscape largo): easter egg só no toque no canto inferior esquerdo */
 @media (pointer: coarse) {
   .typographics { transition: opacity 0.5s ease; }
   .typographics:not(.typo-revealed) .typo-rotator,
@@ -1280,19 +1258,14 @@ body.peek-lain .lain-out {
   }
 }
 
-/* fail-open: se o JS morrer, conteúdo primeiro, animação depois */
+/* fail-open se o JS morrer */
 .js-failsafe .loader { display: none !important; }
 .js-failsafe .under-card { transform: none !important; margin-bottom: 0 !important; clip-path: none !important; }
 .js-failsafe .enter-sheet { display: none !important; }
 .js-failsafe .under-card .player,
 .js-failsafe .under-card .links,
 .js-failsafe .under-card #playerError { opacity: 1 !important; transform: none !important; }
-/* --- adaptação à altura da tela: sem scroll em nenhuma altura ---
-   Em vez de rolar, o conteúdo encolhe com elegância (avatar, tipografia,
-   espaçamentos, botões) conforme a viewport fica mais baixa, inclusive
-   landscape de celular. Tudo em CSS puro, valendo desde o primeiro paint:
-   nenhum JS corrige depois, então nada pula. O blur não muda em nenhum
-   tier — só tamanhos e respiros. */
+/* altura: encolhe em vez de rolar, sem JS */
 .stack { max-height: 100%; min-height: 0; }
 
 @media (max-height: 780px) {
@@ -1335,8 +1308,7 @@ body.peek-lain .lain-out {
   .copyright { bottom: 8px; font-size: 9.5px; }
 }
 
-/* landscape de celular e janelas bem baixas: o card vira faixa compacta,
-   socials em linha pra não empilhar altura */
+/* landscape / janela baixa: card compacto */
 @media (max-height: 480px) {
   .stage { padding: 8px 14px; }
   .card { padding: 12px var(--card-pad-x) 10px; border-radius: 20px; }
@@ -1359,10 +1331,7 @@ body.peek-lain .lain-out {
   .lain-stage, .lain-out { display: none; }
 }
 
-
-/* mobile: coluna do perfil do tamanho do avatar de cada tier de altura —
-   antes a coluna era 74px fixa e o tier <=780 punha o avatar de 92px por
-   cima do nome/arroba */
+/* coluna = avatar do tier; 74px fixo cobria o nome */
 @media (max-width: 640px) and (max-height: 780px) {
   .profile { grid-template-columns: 92px 1fr; column-gap: 16px; }
   .avatar-wrap { margin: 0; }
@@ -1376,8 +1345,7 @@ body.peek-lain .lain-out {
   .avatar-wrap { margin: 0; }
 }
 
-/* --- giroscópio: só transform, com will-change enquanto ativo.
-   A transição do card sai pra não brigar com o lerp do JS. --- */
+/* gyro: sem transition, senão briga com o lerp do JS */
 body.gyro-on .card { transition: none; will-change: transform; }
 body.gyro-on .bg { will-change: transform; }
 
@@ -1399,32 +1367,21 @@ body.gyro-on .bg { will-change: transform; }
   pointer-events: none;
 }
 
-/* --- landscape de celular: visual pensado pra tela virada, não portrait
-   encolhido (direção do Pedro). Dois painéis lado a lado usando a largura:
-   card da esquerda maior/mais alto, segundo painel à direita escondido
-   atrás dele no fechado (só uma fresta de vidro aparece) e revelado com
-   arraste pro lado. Portrait continua arraste pra baixo, intacto.
-   O JS posiciona o segundo painel com translateX (fechado = atrás do
-   esquerdo + fresta de 30px; aberto = 0); aqui só o layout dos painéis. */
+/* landscape celular: dois painéis, arraste pro lado. JS move o direito com translateX */
 @media (orientation: landscape) and (max-height: 500px) and ((pointer: coarse) or (hover: none)) {
-  /* respiro embaixo pro hint caber dentro da stage (overflow hidden):
-     sem isso o "arraste pro lado" nascia cortado/fora da tela */
+  /* espaço pro hint não cortar (overflow hidden) */
   .stage { padding: 8px 18px 52px; }
   .stack {
     display: block;
     width: min(840px, calc(100% - 24px));
     overflow: visible;
     height: min(330px, calc(100svh - 72px));
-    /* fechado: o grupo card+fresta (45% + 30px) fica centrado na tela,
-       em vez de grudado à esquerda com a metade direita vazia.
-       Aberto, a stack volta pra origem e os dois painéis ocupam a
-       largura toda com as margens da stage. Tudo relativo à largura
-       da stack, então vale pra qualquer celular virado. */
+    /* fechado centrado (card + fresta); aberto volta pra origem */
     transform: translateX(calc(30% - 32px));
   }
   .stack.is-open { transform: none; }
   .js-failsafe .stack { transform: none; }
-  /* painel esquerdo: mais alto, perfil em cima e sociais embaixo */
+
   .card {
     position: absolute;
     left: 0;
@@ -1466,25 +1423,16 @@ body.gyro-on .bg { will-change: transform; }
   .icon-btn { width: 36px; height: 36px; }
   .icon-btn svg { width: 17px; height: 17px; }
   .devsecops-note { display: none; }
-  /* Lain de volta à direita, numa faixa reservada: atrás dos painéis
-     (z 0 < under 1 < card 2), inteira dentro da tela e sem cobrir
-     conteúdo. O JS a move em X acompanhando tease/arraste/abrir/fechar. */
+  /* atrás dos painéis; JS move no arraste */
   .lain-out { display: none; }
   .lain-stage {
-    /* presença de personagem em pé no canto, não adesivo flutuando:
-       altura até 88svh (teto de largura 17,5vw pra não invadir o
-       painel aberto nem a barrinha) e pés apoiados na base da tela,
-       como no portrait — o corte do asset sai por baixo da tela.
-       Fechado ela nasce deslocada pra esquerda (--lain-x) e o JS a
-       leva pra extremidade direita conforme o arraste abre. */
+    /* teto de 17.5vw pra não invadir o painel; fechado começa deslocada (--lain-x) */
     --lain-w: min(calc(88svh * 196 / 381), 17.5vw);
     --lain-x: -56px;
     display: block;
     position: fixed;
     left: auto;
-    /* extremidade direita no aberto: o asset tem 36px transparentes
-       à direita (18,4% de 196px); -0.16 joga só o transparente pra
-       fora e o cabelo encosta a ~2px da borda, sem cortar */
+    /* asset tem 36px transparentes à direita; -0.16 joga só isso pra fora */
     right: calc(var(--lain-w) * -0.16);
     bottom: -6px;
     width: var(--lain-w);
@@ -1501,19 +1449,14 @@ body.gyro-on .bg { will-change: transform; }
     object-position: bottom right;
   }
   .js-failsafe .lain-stage { display: none; }
-  /* painel direito: vidro igual ao card (blur aprovado), player + links
-     empilhados; no fechado o JS o esconde atrás do painel esquerdo */
+  /* fechado: JS esconde atrás do esquerdo */
   .under-card {
     position: absolute;
     right: 14%;
     top: 0;
     bottom: 0;
     width: 42%;
-    /* primeiro paint já fechado, sem flash do painel aberto; escala
-       0.94 com origem na borda direita = card completo ligeiramente
-       menor empilhado atrás, bordas arredondadas íntegras, igual à
-       lógica do portrait (88% da frente). O JS leva a escala a 1
-       conforme o painel entra. */
+    /* já nasce fechado (sem flash); JS leva a escala a 1 */
     transform: translateX(calc(-109.524% + 64px)) scale(0.94);
     transform-origin: right center;
     clip-path: none;
@@ -1534,9 +1477,7 @@ body.gyro-on .bg { will-change: transform; }
     flex-direction: column;
     justify-content: center;
   }
-  /* conteúdo só aparece conforme o painel entra: no fechado/tease a
-     fresta é vidro limpo com glow, nunca fatia de player/links.
-     --under-reveal (0 fechado → 1 aberto) é sincronizado pelo JS. */
+  /* --under-reveal vem do JS: 0 fechado, 1 aberto */
   .under-card .player,
   .under-card .links,
   .under-card #playerError {
@@ -1557,19 +1498,10 @@ body.gyro-on .bg { will-change: transform; }
   .link-btn { min-height: 42px; padding: 6px 14px; gap: 10px; font-size: 14px; border-radius: 14px; }
   .link-btn .ic { width: 20px; height: 20px; }
   .link-btn .ic svg { width: 19px; height: 19px; }
-  /* fresta do painel escondido com acabamento de convite, mesma linguagem
-     do portrait: faixa de vidro limpa de 30px (a fresta exata) com glow
-     azul na borda e chevron apontando pro lado do gesto. O conteúdo real
-     fica invisível até o painel entrar (regra acima), então nada de fatia
-     cortada. Some conforme --under-reveal sobe e volta só perto do
-     fechado, sem reaparecer por cima do conteúdo no meio do fechamento. */
-  /* sem laje pintada: a faixa é o vidro do próprio card de trás
-     (blur igual ao da frente), card completo empilhado atrás */
+
+  /* fresta é o vidro do card de trás, sem faixa pintada */
   .under-card::before { content: none; }
-  /* setinha dupla FORA do segundo card, flutuando no espaço livre à
-     direita da fresta (entre a fresta e a Lain), apontando pro lado do
-     gesto. Filha da stack, overflow visible: nada corta. Some conforme
-     o painel entra e volta só perto do fechado. */
+  /* » fora do painel; some quando abre */
   .stack::after {
     content: "»";
     position: absolute;
@@ -1593,11 +1525,7 @@ body.gyro-on .bg { will-change: transform; }
     74% { transform: translateY(-50%) translateX(calc(var(--tease-x, 0px) + 2px)); }
     86% { transform: translateY(-50%) translateX(calc(var(--tease-x, 0px) + 5px)); }
   }
-  /* hint embaixo do card fechado, apontando pro lado — mesmo incentivo do
-     portrait. O JS move o enter-sheet pra fora do painel escondido no
-     landscape: dentro dele, o clip-path que esconde o painel cortava o
-     hint junto (por isso não aparecia). Aqui ele é filho da stack,
-     centrado sob o card visível (centro do card = 22,5% da stack). */
+  /* JS tira o hint do painel: dentro, o clip-path cortava */
   .stack > .enter-sheet {
     position: absolute;
     left: calc(20% + 32px);
@@ -1614,15 +1542,11 @@ body.gyro-on .bg { will-change: transform; }
   .hint-down { display: none; }
   .hint-side { display: inline; }
   .sheet-cta { flex-direction: row; min-height: 36px; padding: 4px 14px; font-size: 12px; }
-  /* chevron apontando pro lado E pulando pro lado: a animação do portrait
-     (translateY) sobrescrevia o rotate e ele apontava pra baixo */
+  /* animação do portrait sobrescrevia o rotate */
   .stack > .enter-sheet .sheet-copy::before { inset: -26px -44px; }
-  /* um chevron só: a » flutuante na faixa. O do hint duplicava
-     glifo/cor/ritmo longe do painel; hint vira rótulo puro */
+  /* chevron só o da fresta; o do hint duplicava */
   .sheet-chev { display: none; }
-  /* fechar: barrinha VERTICAL na lateral direita do painel aberto,
-     acompanhando o gesto pro lado — mesma linguagem da barrinha
-     horizontal do portrait (que indica arrastar pra cima), girada. */
+  /* barrinha vertical no landscape */
   .close-handle {
     left: auto;
     right: calc(14% - 24px);
@@ -1647,8 +1571,7 @@ body.gyro-on .bg { will-change: transform; }
   .copyright { right: auto; left: 16px; bottom: 7px; font-size: 9.5px; }
 }
 
-/* landscape bem baixo (celular pequeno / barra do navegador comendo altura):
-   aperta mais um degrau em vez de cortar */
+/* landscape bem baixo: aperta mais */
 @media (orientation: landscape) and (max-height: 400px) and ((pointer: coarse) or (hover: none)) {
   .stack { height: min(300px, calc(100svh - 72px)); }
   .card { padding: 12px 18px; gap: 10px; }
@@ -1666,32 +1589,32 @@ body.gyro-on .bg { will-change: transform; }
   .sheet-cta { min-height: 32px; }
 }
 
-/* ===== consolidação v12 ===== */
+/* v12 */
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .card,.under-card{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
 .card img,.under-card img{-webkit-user-drag:none;user-drag:none}
 body.dragging{cursor:grabbing}
 body.dragging *{cursor:grabbing!important}
 a,button,input{-webkit-tap-highlight-color:transparent}
-/* prompt-hide sem exigir .under-card (landscape: sheet é filha da stack) */
+/* prompt-hide fora do under-card também (landscape) */
 .enter-sheet{transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear 0s}
 .enter-sheet.prompt-hide{max-height:0!important;margin-top:0!important;padding-top:0!important;padding-bottom:0!important;opacity:0!important;pointer-events:none;visibility:hidden;transition:opacity .55s cubic-bezier(.22,1,.36,1),max-height .55s cubic-bezier(.22,1,.36,1),margin .55s cubic-bezier(.22,1,.36,1),padding .55s cubic-bezier(.22,1,.36,1),visibility 0s linear .55s}
 .stack>.enter-sheet{touch-action:none;user-select:none;-webkit-user-select:none}
 .hint-down,.hint-side{padding-left:.32em}
-/* featured base restaurada: hover só borda */
+
 .link-btn.featured{border:1px solid rgba(140,175,255,.38);background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24)}
 .link-btn.featured:hover{transform:none;background:linear-gradient(165deg,rgba(26,47,251,.28),rgba(5,8,20,.42)),rgba(6,10,24,.24);border-color:rgba(140,175,255,.65)}
 .player .cover-btn{transition:filter .35s ease,opacity .35s ease,transform .25s var(--ease)}
-/* copyright contraste */
+
 .copyright{color:rgba(235,240,255,.9)}
 @keyframes copyBreathe{from{opacity:.75}to{opacity:1}}
-/* alvos de toque */
+/* área de toque maior */
 .icon-btn{position:relative}
 .icon-btn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .retry-btn{position:relative}
 .retry-btn::after{content:"";position:absolute;inset:-12px -6px}
 input[type="range"]{height:44px;margin-block:-11px}
-/* hover só onde há hover+pointer fino: neutraliza fora disso */
+/* sem hover de verdade, neutraliza */
 @media not ((any-hover:hover) and (any-pointer:fine)){
   .icon-btn:hover,.link-btn:hover,.cover-btn:hover{transform:none}
   .link-btn:hover .arrow{transform:none}
@@ -1706,7 +1629,7 @@ input[type="range"]{height:44px;margin-block:-11px}
 .js-failsafe .stack{transform:none!important;max-height:none}
 .js-failsafe .close-handle{display:none!important}
 body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-copy{display:none!important}
-/* portrait: compactação intermediária + reserva pra barrinha */
+/* portrait baixo: compacta + espaço pra barrinha */
 @media (orientation:portrait) and (max-height:670px) and (min-height:641px){
   .stage{padding-bottom:34px}
   .card{padding-top:14px;padding-bottom:12px}
@@ -1734,7 +1657,7 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
 }
 @media (max-height:640px){.devsecops-note{top:8px;left:14px}}
 @media (max-width:340px){.sheet-cta{font-size:11.5px;letter-spacing:.24em;padding:10px 14px}}
-/* landscape: socials fluidas, sheet-cta 44, tier baixo */
+
 @media (orientation:landscape) and (max-height:500px) and ((pointer:coarse) or (hover:none)){
   .socials{grid-template-columns:repeat(6,minmax(0,1fr));max-width:100%}
   .icon-btn{width:100%;max-width:36px;aspect-ratio:1;height:auto;min-height:32px}
@@ -1746,7 +1669,7 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
   .links{gap:6px;margin-top:7px}.profile .bio{font-size:11.5px}
   .sheet-cta{min-height:44px}
 }
-/* fallback sem backdrop / reduced-transparency pro under-card (fim do arquivo) */
+/* sem backdrop-filter / reduced-transparency */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   .under-card{background:rgba(5,7,14,.92)}
 }
@@ -1758,10 +1681,9 @@ body.webgl-off .flux-bg,body.webgl-off .card-flux-copy,body.webgl-off .btn-flux-
   .link-btn,.icon-btn{color:LinkText}
   .close-dash{background:CanvasText}
   .sheet-cta,.copyright{color:CanvasText}
-  .under-card::before{background:Canvas;border-right:1px solid CanvasText;box-shadow:none}
   .stack::after{color:CanvasText;text-shadow:none}
 }
-/* loaderKill excepcionado do reduced-motion */
+/* loaderKill fora do reduced-motion */
 @media (prefers-reduced-motion:reduce){
   .loader{animation:loaderKill 0s linear 3.4s forwards!important}
 }

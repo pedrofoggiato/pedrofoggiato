@@ -17,8 +17,7 @@
   if (window.__bioFailsafe) { window.clearTimeout(window.__bioFailsafe); window.__bioFailsafe = null; }
   var bioVer = "";
   try { bioVer = window.getComputedStyle(document.documentElement).getPropertyValue("--bio-v").replace(/\s+/g, ""); } catch (e) {}
-  // versão esperada vem do próprio <script src="...?v=N">: nunca hardcoded,
-  // senão um bump de cache-bust liga o fail-open e a página abre já aberta
+  // versão vem do ?v= do script; hardcoded quebraria no próximo bump
   var bioVerExpected = "";
   try {
     var cs = document.currentScript;
@@ -35,15 +34,13 @@
   var startY = null;
   var cStartY = null;
   var playPending = false;
-  // modo de avaliação visual (só bio-teste): ?buffering=1 força o estado
-  // loading do player de forma estável, sem baixar nem tocar áudio.
-  // Persiste até recarregar sem o parâmetro; arrastar continua normal.
+  // ?buffering=1 (só bio-teste): trava o player em loading pra avaliar o visual
   var forceBuffering = /\/bio-teste\//.test(location.pathname) && /[?&]buffering=1(?:&|#|$)/.test(location.search + location.hash);
   var typoWords = ["NO RACE", "NO NATION", "WEIRD", "NAVI", "PROTOCOL 7"];
   var typoIdx = 0;
   var typoRevealed = false;
 
-  // tela de entrada: sai quando tudo que importa está pronto (áudio incluso); timer é só seguro
+  // loader sai quando dom/fontes/imagens estão prontos; o timer é só seguro
   var loaderEl = document.getElementById("loader");
   var loaderT0 = performance.now();
   var loaderGone = false;
@@ -53,12 +50,10 @@
   var lFlux = false;
   var lAvatar = false;
   var lLain = false;
-  var lAudio = false;
-  var opusDropped = false;
   var audioWarm = false;
-  // um dono só pro download: nunca recarrega por cima de play pendente ou playback
+  // download passa por aqui; não recarregar com play na fila nem tocando
   function ensureLoaded(force) {
-    if (forceBuffering) return; // avaliação visual: nem baixa o áudio
+    if (forceBuffering) return;
     var a = document.getElementById("track");
     if (!a) return;
     if (a.networkState === 3) audioWarm = false;
@@ -115,37 +110,59 @@
     else setLain();
     if (!document.getElementById("fluxBg")) loaderFluxDone();
     if (!window.WebGLRenderingContext) loaderFluxDone();
-    // áudio fora do gate: loader é só visual, download acontece em idle/gesto
+    // áudio não segura o loader; baixa no idle ou no primeiro gesto
     var a0 = document.getElementById("track");
     if (a0) {
-      // gate de codec ANTES de qualquer download: sem suporte a ogg/opus, nem busca
+      // sem suporte a opus, tira a source antes de baixar qualquer coisa
       var preOpus = a0.querySelector('source[src$=".opus"]');
       if (preOpus && a0.canPlayType('audio/ogg; codecs="opus"') === "") {
         removeEl(preOpus);
-        opusDropped = true;
       }
     }
-    lAudio = true;
     window.setTimeout(hideLoader, 1200);
     loaderCheck();
   }
 
-  if (reduceMotion) {
-    console.log("%c" + eggText, "color:#1a2ffb;font-family:monospace;font-size:11px;line-height:1.3");
-  } else {
-    /* rainbow animado: redesenha com o hue girando por ~3,6s e para no gradiente final */
-    var eggHue = 0;
-    var eggTicks = 0;
-    var eggTimer = window.setInterval(function () {
-      eggHue = (eggHue + 18) % 360;
-      eggTicks++;
-      console.clear();
-      console.log(
-        "%c" + eggText,
-        "color:transparent;background:linear-gradient(90deg,hsl(" + eggHue + ",100%,72%),hsl(" + ((eggHue + 70) % 360) + ",100%,72%),hsl(" + ((eggHue + 140) % 360) + ",100%,72%));-webkit-background-clip:text;background-clip:text;font-family:monospace;font-size:11px;line-height:1.3"
-      );
-      if (eggTicks >= 40) window.clearInterval(eggTimer);
-    }, 90);
+  // console: cd + convite. estatico, uma vez so, sem clear apagando erro dos outros
+  try {
+    console.log("%c" + eggText + "\n\ndigita wired() ai.", "color:#6d87ff;font-family:monospace;font-size:11px;line-height:1.3");
+  } catch (e) {}
+
+  // wired(): terminalzinho do wired. um global, resto preso aqui dentro
+  if (typeof window.wired !== "function") {
+    var wiredCalls = 0;
+    var wiredLines = [
+      "let's all love lain.",
+      "no matter where you go, everyone's connected.",
+      "close the world. open the next.",
+      "if you can hear this, the navi is already on.",
+      "the border between the real world and the wired is thin here.",
+      "you are not alone. you never were."
+    ];
+    var wiredBag = [];
+    window.wired = function (topic) {
+      var key = String(topic == null ? "" : topic).toLowerCase().trim();
+      var dim = "color:#64748b;font-family:monospace;font-size:11px";
+      var body = "color:#cbd5e1;font-family:monospace;font-size:12px";
+      console.log("%cpresent day. present time. " + new Date().toLocaleTimeString("pt-BR"), dim);
+      if (key === "help") {
+        console.log("%cwired() conecta de novo\nwired('lain')\nwired('navi')\nwired('7')\nwired('exit')", body);
+        return "end of transmission.";
+      }
+      if (key === "lain") { console.log("%clain is lain. wherever you are, she is already there.", body); return "end of transmission."; }
+      if (key === "navi") { console.log("%cnavi: online. signal: strong. user: you. observer: also you.", body); return "end of transmission."; }
+      if (key === "7") { console.log("%cprotocol 7. you were not supposed to reach it from a bio page.", body); return "end of transmission."; }
+      if (key === "exit") { wiredCalls = 0; console.log("%cdisconnected. but the wired remembers you.", body); return "connection closed."; }
+      if (key) { console.log("%cunknown node: " + key + ". try wired('help')", body); return "no route to host."; }
+      wiredCalls++;
+      if (!wiredBag.length) wiredBag = wiredLines.slice().sort(function () { return Math.random() - 0.5; });
+      var msg = wiredCalls % 7 === 0
+        ? "connection #" + wiredCalls + ". protocol 7 handshake accepted."
+        : "connection #" + wiredCalls + ".\n" + wiredBag.pop();
+      console.log("%c" + msg, body);
+      if (wiredCalls === 1) console.log("%cwired('help') mostra o resto", dim);
+      return "end of transmission.";
+    };
   }
 
   var copyYear = document.getElementById("copyYear");
@@ -161,7 +178,7 @@
   var errorBox = document.getElementById("playerError");
   var playerEl = document.querySelector(".player");
 
-  // telemetria temporária: só com ?debug na URL, pro log voltar do aparelho de quem testou
+  // ?debug na URL mostra o log na tela (pra testar no aparelho dos outros)
   var dbgOn = /[?&]debug/.test(location.search);
   var dbgLines = [];
   function dbg(msg) {
@@ -181,8 +198,7 @@
     return m + ":" + (s < 10 ? "0" : "") + s;
   }
 
-  // máquina de estados: intenção (wantPlay) separada do fato (playerState).
-  // "tocando" só nasce no evento playing; waiting/stalled derrubam pra loading.
+  // wantPlay = intenção, playerState = fato. "playing" só no evento playing.
   var playerState = "idle"; // idle | loading | ready | playing | paused | error
   var bufferNoteTimer = null;
   var bufferNote = document.getElementById("bufferNote");
@@ -208,7 +224,7 @@
     if (bufferNote) {
       bufferNote.hidden = true;
       if (loading && forceBuffering) {
-        bufferNote.hidden = false; // avaliação: microtexto visível de imediato
+        bufferNote.hidden = false;
       } else if (loading) {
         bufferNoteTimer = window.setTimeout(function () {
           if (playerState === "loading") bufferNote.hidden = false;
@@ -219,7 +235,7 @@
     else if (audio) paintProgress();
   }
   function setPlayerState(next, why) {
-    if (forceBuffering) next = "loading"; // estado forçado até recarregar
+    if (forceBuffering) next = "loading";
     if (playerState === next) { renderPlayer(); return; }
     playerState = next;
     dbg("state=" + next + (why ? " (" + why + ")" : ""));
@@ -228,11 +244,6 @@
   function setLoading(on) {
     if (on) setPlayerState("loading", "setLoading");
     else if (playerState === "loading") setPlayerState("ready", "setLoading off");
-  }
-  function setPlaying(playing) {
-    // compat: só o evento playing pode ligar; desligar vira paused
-    if (playing) setPlayerState("playing", "setPlaying");
-    else if (playerState === "playing" || playerState === "loading") setPlayerState("paused", "setPlaying off");
   }
   if (forceBuffering) {
     if (audio) { try { audio.preload = "none"; audio.pause(); } catch (e) {} }
@@ -277,7 +288,7 @@
   }
   function finishFadeNow() {
     if (!audio || fadeTarget === null) return;
-    // fade-in escondido só congela (sem salto de volume); fade-out conclui e pausa
+    // escondido: fade-in congela, fade-out termina e pausa
     if (!fadeIsOut) { cancelFade(false); if (audio) audio.volume = userVolume; return; }
     if (fadeRaf) cancelAnimationFrame(fadeRaf);
     fadeRaf = null;
@@ -370,7 +381,7 @@
     cancelFade(false);
     if (srcEl) removeEl(srcEl);
     if (opusSrcEl === srcEl) opusSrcEl = null;
-    // só recarrega se o recurso corrente ainda é o opus; se o UA já avançou, não briga com ele
+    // se o navegador já saiu do opus sozinho, não recarregar por cima
     if (cur.indexOf(".opus") > -1) {
       try { audio.load(); } catch (e) {}
     }
@@ -408,7 +419,7 @@
     var name = err && err.name ? err.name : "unknown";
     dbg("play rejected " + name + " rs=" + audio.readyState);
     if (name === "NotAllowedError") {
-      // navegador barrou: convida o toque, sem fingir erro nem loading eterno
+      // navegador barrou o autoplay: pede o toque em vez de mostrar erro
       setPlayerState("paused", "not-allowed");
       if (opened && playerEl) playerEl.classList.add("tap-hint");
     } else if (name === "AbortError") {
@@ -420,12 +431,10 @@
   }
 
   var watchdogTimer = null;
-  var lastProgressAt = 0;
   var lastProgressTime = -1;
   function clearWatchdog() { if (watchdogTimer) { window.clearTimeout(watchdogTimer); watchdogTimer = null; } if (playTimeout) { window.clearTimeout(playTimeout); playTimeout = null; } }
   function armWatchdog(gen) {
     clearWatchdog();
-    lastProgressAt = performance.now();
     if (audio) lastProgressTime = audio.currentTime;
     watchdogTimer = window.setTimeout(function () {
       watchdogTimer = null;
@@ -442,7 +451,6 @@
     if (!audio) return;
     if (audio.currentTime !== lastProgressTime) {
       lastProgressTime = audio.currentTime;
-      lastProgressAt = performance.now();
       if (playerState === "loading" && audio.readyState >= 3 && wantPlay && opened) setPlayerState("playing", "progresso");
       clearWatchdog();
     }
@@ -474,7 +482,7 @@
     if (playPending) return;
     armWantPlay();
     if (!gestureNow && !audioUnlocked) {
-      // sem gesto e elemento travado: chamar play() só rejeita; convida o toque
+      // sem gesto o play() só rejeita; melhor pedir o toque
       setLoading(false);
       if (opened && playerEl) playerEl.classList.add("tap-hint");
       dbg("play blocked: no gesture");
@@ -568,7 +576,7 @@
     });
     audio.addEventListener("play", function () {
       dbg("play ev");
-      // ligou sem intenção (fechado ou pause intencional): desliga na hora, mas o download continua vivo
+      // ligou sem intenção (fechado/pause): desliga, mas deixa baixar
       if (!opened || !wantPlay) {
         invalidatePlay();
         cancelFade(false);
@@ -600,7 +608,7 @@
         intentionalPause = false;
         setPlayerState("paused", "pause");
       } else if (wantPlay) {
-        // pausa do sistema não mata a intenção: convida o toque e mantém retry vivo
+        // pausa do sistema: mantém a intenção e pede o toque
         setPlayerState("paused", "system-pause");
         if (playerEl) playerEl.classList.add("tap-hint");
       } else {
@@ -697,7 +705,7 @@
       });
     }
 
-    // volume nasce recolhido (só o ícone); ícone/outside alterna a barrinha
+    // volume começa recolhido, só o ícone
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (isIOS && volumeRow) volumeRow.classList.add("ios-volume");
@@ -785,8 +793,7 @@
     // girar pro landscape aberto não pode herdar o deslocamento do portrait
     if (landscapeMQ.matches) lainShiftPx = 0;
     if (landscapeMQ.matches || window.matchMedia("(max-width: 640px)").matches) {
-      // landscape e portrait mobile: filha do body, fixa na borda da
-      // tela, fora da stack que se move ao abrir/fechar
+      // mobile/landscape: filha do body, fora da stack que se move
       if (lainStage.parentNode !== document.body) {
         document.body.insertBefore(lainStage, document.querySelector("main.stage"));
       }
@@ -870,12 +877,9 @@
     var PEEK = 132;
     var openedAt = 0;
     var currentTuck = 240;
-    /* landscape: dois painéis lado a lado, arraste pro lado (direção do
-       Pedro). Portrait segue arraste pra baixo, sem mudança. */
+    /* landscape: painéis lado a lado, arrasta pro lado. Portrait: pra baixo. */
     function isLandscape() { return landscapeMQ.matches; }
-    /* geometria landscape cacheada: medir em applyTuck/resize/toque,
-       nunca ler layout a cada frame do arraste/tease (portrait já faz
-       isso com dragLeak0; aqui é o equivalente no eixo X) */
+    /* geometria do landscape cacheada: nada de ler layout a cada frame */
     var closedShiftPx = 0, stackShiftPx = 0, cardRightPx = 0;
     var underLeftPx = 0, underWPx = 0, stackWPx = 0;
     var lainProg = 0, auxAnim = null, lastLandscape = isLandscape();
@@ -886,8 +890,7 @@
       underLeftPx = underCard.offsetLeft;
       underWPx = underCard.offsetWidth;
       stackWPx = stackEl.offsetWidth;
-      // fechado: card de trás completo atrás do esquerdo, faixa de
-      // vidro de 64px à direita (card inteiro, oclusão por z-index)
+      // fechado: sobra a faixa de 64px à direita; quem esconde é o z-index
       closedShiftPx = cardRightPx + 64 - (underLeftPx + underWPx);
       stackShiftPx = Math.max(0, 0.30 * stackWPx - 32);
     }
@@ -903,15 +906,11 @@
       if (!stackEl) return;
       var max = stackClosedShift();
       var v = Math.max(0, Math.min(max, px));
-      // 0 explícito: limpar o inline ressuscitaria o translate do CSS
-      // fechado e a stack pularia de volta segurando o arraste no fim
+      // 0 explícito: limpar o inline traria o translate do CSS de volta
       stackEl.style.transform = "translateX(" + v + "px)";
     }
-    /* um lugar só sincroniza o entorno do painel no landscape:
-       conteúdo revelando, hint acompanhando, barrinha na borda do
-       painel e a Lain andando pra faixa da direita. p: 0 fechado,
-       1 aberto. No tease, hint/Lain andam com o pulso (Lain a 0.35,
-       mesmo fator do portrait) sem revelar conteúdo fatiado. */
+    /* sincroniza hint, barrinha e Lain com o painel (p: 0 fechado, 1 aberto).
+       No tease eles andam com o pulso, sem revelar o conteúdo. */
     function syncLandscapeAux(p, hintPx, lainTeasePx) {
       if (!isLandscape() || !stackEl) return;
       p = Math.max(0, Math.min(1, p));
@@ -922,10 +921,7 @@
       stackEl.style.setProperty("--tease-x", (hintPx || 0).toFixed(1) + "px");
       stackEl.style.setProperty("--hint-opacity", String(Math.max(0, Math.min(1, 1 - p * 1.6))));
       stackEl.style.setProperty("--handle-x", (closedShiftPx * (1 - p)).toFixed(1) + "px");
-      /* Lain acompanha o gesto: fechado ela fica mais pra esquerda,
-         perto da fresta; conforme arrasta/abre, anda pra direita até
-         a extremidade (o lugar devido dela), sem sair da base.
-         No tease ela respira junto, a 0.35 do pulso. */
+      /* Lain anda pra direita conforme abre; no tease, 0.35 do pulso */
       if (lainStage) {
         var lainTravel = Math.min(64, Math.max(40, stackWPx * 0.07));
         lainStage.style.setProperty("--lain-x",
@@ -933,8 +929,7 @@
         paintLain();
       }
     }
-    /* mesma curva das transições CSS do painel/stack: sem isso a
-       barrinha atrasava até ~60px da borda no meio do abrir/fechar */
+    /* mesma curva do CSS, senão a barrinha atrasa ~60px da borda */
     function landscapeEase(t) {
       var lo = 0, hi = 1, u = t;
       for (var i = 0; i < 12; i++) {
@@ -985,14 +980,8 @@
     function setClip(leak) {
       underCard.style.clipPath = leak > 0 ? "inset(" + leak.toFixed(1) + "px 0px 0px 0px)" : "inset(0px 0px 0px 0px)";
     }
-    /* landscape: o painel direito (53%) é mais largo que o esquerdo (45%),
-       então escondido atrás dele vazava pela esquerda do card. O clip
-       esquerdo esconde tudo que está atrás do card e deixa só a fresta
-       intencional à direita; conforme o painel desliza pra fora, o clip
-       relaxa até sumir no aberto. shiftPx = translateX atual do painel. */
     function landscapeClip(shiftPx) {
-      /* sem clip: card de trás completo, quem oclui é o card da
-         frente (z-index). Conteúdo fechado é opacity 0. */
+      // sem clip no landscape: quem esconde é o z-index do card da frente
       underCard.style.clipPath = "none";
     }
     function clipUnder(shiftPx) {
@@ -1016,10 +1005,8 @@
 
       underCard.style.marginBottom = (-tuck) + "px";
     }
-    /* landscape: o enter-sheet (hint "arraste pro lado") sai de dentro do
-       painel escondido e vira filho da stack — dentro do painel, o
-       clip-path que o esconde cortava o hint junto e ele não aparecia.
-       Portrait: volta pra dentro do under-card, como sempre foi. */
+    /* landscape: o hint mora na stack, senão o painel escondido corta ele.
+       Portrait: dentro do under-card. */
     function syncSheetHome() {
       if (!sheet || !stackEl) return;
       if (isLandscape()) {
@@ -1089,7 +1076,7 @@
     function openCard(skipPlay) {
       if (skipPlay !== true) skipPlay = false;
       if (opened) {
-        // click do enterBtn chegando depois do arraste vira retry em gesto forte
+        // clique que chega depois do arraste: tenta tocar de novo
         if (!skipPlay && audio && audio.paused && wantPlay) attemptPlay(false, true);
         return;
       }
@@ -1158,7 +1145,7 @@
       e.stopPropagation();
     }, true);
 
-    // abre pelo prompt ou pela faixa de baixo do card, sem precisar acertar o ponto
+    // abre pelo prompt ou pela faixa de baixo do card
     document.addEventListener("pointerdown", function (e) {
       if (opened || startY !== null) return;
       if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1168,8 +1155,8 @@
       if (land) {
         if (dragCand) return;
         if (e.clientX < 16 || e.clientX > window.innerWidth - 16) return;
-        // seek/volume/play são donos do gesto; o resto do card,
-        // inclusive sociais, vira candidato (clique se soltar no slop)
+        // seek/volume/play ficam fora; resto do card arrasta
+        // (soltou dentro do slop, vira clique)
         if (t && t.closest && t.closest('input[type="range"], #volumeRow, #playBtn, #retryBtn')) return;
       } else {
         if (t && t.closest && t.closest("#underCard a")) return;
@@ -1180,7 +1167,7 @@
       var sheetR = sheet.getBoundingClientRect();
       var ok = inRect(e.clientX, e.clientY, sheetR, 110, 28, 28);
       if (!ok && cardR && isLandscape()) {
-        // landscape: arrasta pro lado a partir do painel esquerdo ou da fresta
+        // landscape: arrasta do painel esquerdo ou da fresta
         var underR = underCard.getBoundingClientRect();
         ok = inRect(e.clientX, e.clientY, cardR, 24, 24, 24) ||
           inRect(e.clientX, e.clientY, underR, 24, 24, 24);
@@ -1226,7 +1213,7 @@
       dragDy = Math.max(0, Math.min(currentTuck + 24, dragPendingY - startY));
       underCard.style.transform = "translateY(" + (-currentTuck + grabBase + dragDy) + "px)";
       if (stackEl) stackEl.style.transform = "translateY(" + (-dragDy / 2) + "px)";
-      // clip pela base medida no toque: nada de reler layout a cada frame
+      // clip da base do toque, sem reler layout por frame
       setClip(dragLeak0 - dragDy);
       setLainShift(dragDy * 0.35);
     }
@@ -1234,8 +1221,8 @@
       if (dragCand && dragCand.mode === "open" && !dragCand.promoted && e.pointerId === dragCand.pid && !opened) {
         var cdx = e.clientX - dragCand.x, cdy = e.clientY - dragCand.y;
         if (cdx > DRAG_SLOP && cdx > Math.abs(cdy)) {
-          // promove uma vez só, com a origem no toque inicial:
-          // sem isso cada move resetava startX e o painel não seguia o dedo
+          // promove 1x, origem no toque inicial. senão cada move
+          // reseta startX e o painel não segue o dedo
           dragCand.promoted = true;
           measureLandscape();
           grabBase = teaseOffset;
@@ -1295,7 +1282,7 @@
       dbg("endDrag dy=" + Math.round(wasDrag) + " cancel=" + cancelled + " lock=" + lockedNow);
       if (wasDrag > 60 && !lockedNow && !(cancelled && isLandscape())) {
         if (cancelled) {
-          // gesto roubado pelo navegador não conta pra mídia: abre e arma a intenção pro próximo toque
+          // navegador roubou o gesto: abre e deixa o play pro próximo toque
           armWantPlay();
           openCard(true);
         } else {
@@ -1321,8 +1308,8 @@
       if (byKeyboard && opened && playBtn) window.setTimeout(function () { try { playBtn.focus(); } catch (err) {} }, 60);
     });
 
-    // qualquer toque com o card aberto retenta o play que o navegador barrou,
-    // menos nos controles donos do gesto (capa, handle, volume, seek, links)
+    // toque com card aberto retenta o play barrado,
+    // fora dos controles (capa, handle, volume, seek, link)
     var retryExcluded = function (e) {
       var t = e.target;
       return t && t.closest && t.closest("#playBtn, #closeHandle, #volBtn, #volRange, #seek, #retryBtn, a");
@@ -1370,7 +1357,7 @@
       wantPlay = false;
       setLoading(false);
       if (playerEl) playerEl.classList.remove("tap-hint");
-      // não pausa quem ainda está baixando: fechar não pode abortar o download
+      // fechar não aborta o download
       sheet.style.maxHeight = sheet.scrollHeight + "px";
       sheet.classList.remove("prompt-hide");
       sheet.inert = false;
@@ -1392,7 +1379,7 @@
       var closePid = null;
       var cPressDownMoved = false;
       var closeSuppressUntil = 0;
-      // fecha pelo handle (área grande) ou pelo topo do undercard, fora dos controles
+      // fecha pelo handle ou pelo topo do undercard
       document.addEventListener("pointerdown", function (e) {
         if (!opened || cStartY !== null) return;
         if (e.pointerType === "mouse" && e.button !== 0) return;
@@ -1735,7 +1722,7 @@
 
   var typoZone = document.querySelector(".typographics");
   if (typoZone && !reduceMotion) {
-    /* nascida ilegível (quadradinhos em loop); clicar nela revela, clicar de novo volta a esconder */
+    /* começa ilegível; clique revela, clique de novo esconde */
     var rotSquaresTimer = null;
     function applyTypoState() {
       if (!window.matchMedia("(min-width: 821px)").matches) return;
@@ -1764,10 +1751,8 @@
     }
     applyTypoState();
     mqChange(window.matchMedia("(min-width: 821px)"), applyTypoState);
-    /* mobile: só revela com toque específico no canto inferior esquerdo —
-       toque curto, parado, dentro da zoninha do canto. Sem isso, qualquer
-       toque/arraste que terminasse na área (220x175, meia altura do
-       landscape) ligava o easter egg como se já tivesse clicado. */
+    /* mobile: só toque curto e parado no canto inferior esquerdo.
+       sem isso qualquer arraste terminando na área ligava o easter egg. */
     var typoDown = null;
     document.addEventListener("pointerdown", function (e) {
       typoDown = { x: e.clientX, y: e.clientY, t: performance.now() };
@@ -1794,7 +1779,7 @@
   var fluxCanvas = document.getElementById("fluxBg");
   var cardCopyCanvas = document.getElementById("cardFluxCopy");
   if (fluxCanvas) {
-    // preserveDrawingBuffer: sem ele não dá pra copiar esse canvas depois
+    // sem preserveDrawingBuffer não copia o canvas depois
     var fgl = null;
     try { fgl = fluxCanvas.getContext("webgl", { antialias: false, alpha: false, preserveDrawingBuffer: true }); } catch (e) { fgl = null; }
     if (fgl) {
@@ -1918,9 +1903,9 @@
       }
       var lastCopyAt = 0;
       function drawCopy() {
-        // durante o arrasto o fundo descansa: cópia parada não compete com o gesto
+        // arrastando, não recopia o fundo
         if (startY !== null || cStartY !== null) return;
-        // mobile: recortar as cópias a ~15fps já basta, o borrão esconde o passo
+        // mobile ~15fps basta, o blur esconde
         var nowMs = performance.now();
         if (nowMs - lastCopyAt < (coarsePointer ? 66 : 33)) return;
         lastCopyAt = nowMs;
@@ -1951,14 +1936,14 @@
           if (draggingNow) {
             if (now - fluxLastDraw >= 100) { fluxLastDraw = now; drawFlux(now); }
           } else if (!coarsePointer || now - fluxLastDraw >= 33) {
-            // mobile: ~30fps já basta pras linhas, metade do custo
+            // mobile ~30fps, metade do custo
             fluxLastDraw = now;
             drawFlux(now);
           }
           requestAnimationFrame(fluxLoop);
         })(fluxT0);
       }
-      // fundo não reage a dedo: toque é só pro arraste dos cards
+      // dedo não mexe no fundo, só arrasta card
       window.addEventListener("pointermove", function (e) {
         if (e.pointerType && e.pointerType !== "mouse" && e.pointerType !== "pen") return;
         fMouseX = e.clientX / window.innerWidth;
@@ -2001,25 +1986,14 @@
     }, 3400);
   }
 
-
-  /* giroscópio (só bio-teste): inclinação do card + parallax do fundo,
-     só transform — nenhum blur recalculado por movimento.
-     Android/Chromium: deviceorientation direto, sem requestPermission.
-     iPhone/iOS: decisão do Pedro — nem pede permissão nem ativa, pra não
-     aparecer o aviso nativo; a página funciona igual, só sem inclinar.
-     Brave Android bloqueia sensores por padrão (evento com valores nulos):
-     aí entra fallback de parallax pelo dedo/mouse deslizando.
-     ?gyro=1 mostra diagnóstico na tela (beta/gamma, contagem de eventos,
-     gates) pra confirmar se o sensor chega no aparelho.
-     Correções v9 (não funcionava nem em Chromium Android): sem gate de
-     pointer:coarse pro sensor (navegador em modo desktop/tablet reporta
-     pointer:fine e o listener nem registrava), perspective() no próprio
-     transform (o perspective da .stage não alcança o card dentro da
-     .stack — rotate sem perspectiva quase não se percebe), amplitude
-     maior e neutro que se recentra se a primeira leitura foi numa pose
-     extrema (delta saturado parecia sensor morto). */
+  /* gyro (só bio-teste): inclina card + parallax, só transform.
+     android liga direto; ios fica fora (decisão minha, sem aviso nativo).
+     brave bloqueia sensor -> fallback deslizando o dedo.
+     ?gyro=1 = diag na tela.
+     sem gate pointer:coarse (modo desktop reporta fine e não registrava)
+     e perspective() no transform, senão o rotate some. */
   try { (function initGyro() {
-    var gyroDiag = /[?&]gyro=1(?:&|#|$)/.test(location.search + location.hash);
+    var gyroDiag = /\/bio-teste\//.test(location.pathname) && /[?&]gyro=1(?:&|#|$)/.test(location.search + location.hash);
     var isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) ||
       (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -2069,7 +2043,7 @@
     var nullStreak = 0, baseSetAt = 0, lastAngle = null, lastPaintAt = 0, activePid = null;
     function clamp(v, m) { return v < -m ? -m : (v > m ? m : v); }
     if (!gyroCard) { paintDiag("sem #card"); return; }
-    // iOS pede permissão nativa: fora, nem sensor nem fallback nem aviso.
+    // ios fora: sem sensor, sem fallback, sem aviso
     if (isIOS) { paintDiag("iOS: giroscópio desligado por decisão, sem aviso"); return; }
     if (reduceMotion && !gyroDiag) return;
     function paintGyro(now) {
@@ -2084,8 +2058,7 @@
       if (!reduceMotion) {
         tiltCurX = curX;
         tiltCurY = curY;
-        // perspective() aqui: o da .stage não alcança o card (neto dela,
-        // dentro da .stack) e rotate ortográfico quase não se percebe
+        // perspective aqui mesmo, o da .stage não chega no card
         gyroCard.style.setProperty("transform",
           "perspective(900px) rotateX(" + curX.toFixed(2) + "deg) rotateY(" + curY.toFixed(2) + "deg)", "important");
         if (gyroBg) gyroBg.style.transform =
@@ -2096,11 +2069,8 @@
       if (curX !== tgtX || curY !== tgtY) gyroRaf = requestAnimationFrame(paintGyro);
     }
     function queueGyro() { if (Math.abs(tgtX - curX) < 0.005 && Math.abs(tgtY - curY) < 0.005) return; if (!gyroRaf) gyroRaf = requestAnimationFrame(paintGyro); }
-    /* Fallback (Brave Android bloqueia sensores de movimento por padrão e
-       entrega deviceorientation com beta/gamma nulos, sem aviso): se o
-       sensor não responder, o dedo/mouse deslizando inclina o card de
-       leve. Pausa durante o arrasto de abrir/fechar e volta ao neutro
-       ao soltar. Se um dia o sensor acordar, ele assume e o fallback sai. */
+    /* sem sensor (brave manda beta/gamma null): deslizar o dedo inclina.
+       pausa no arrasto, solta = volta ao neutro. sensor acordou, ele assume. */
     function onPointerParallax(e) {
       if (sensorAlive) return;
       if (e.pointerType && e.pointerType !== "touch" && e.pointerType !== "pen") return;
@@ -2123,8 +2093,7 @@
     }
     function enableFallback() {
       if (fallbackOn || sensorAlive) return;
-      // fallback por toque só em pointer coarse; no desktop quem manda
-      // no tilt é o hover, e os dois brigariam pelo transform do card
+      // fallback só no touch; desktop é hover, senão brigam pelo transform
       if (!coarse) { paintDiag("sensor mudo e pointer fine: sem fallback"); return; }
       fallbackOn = true;
       diagState.fallbackOn = true;
@@ -2167,10 +2136,8 @@
       function wrapDelta(d) { while (d > 180) d -= 360; while (d < -180) d += 360; return d; }
       var dBeta = wrapDelta(e.beta - baseBeta);
       var dGamma = wrapDelta(e.gamma - baseGamma);
-      /* Pose extrema na primeira leitura (celular deitado, pegando o
-         aparelho) saturava o delta e inclinar não mudava nada — parecia
-         sensor morto. Se o delta passa de 28°, o neutro desliza devagar
-         pra pose atual e o movimento volta a responder. */
+      /* primeira leitura em pose extrema saturava o delta (parecia morto).
+         passou de 28°, neutro desliza pra pose atual. */
       if (performance.now() - baseSetAt < 3000) {
         if (Math.abs(dBeta) > 28) { baseBeta += dBeta * 0.04; dBeta = wrapDelta(e.beta - baseBeta); }
         if (Math.abs(dGamma) > 28) { baseGamma += dGamma * 0.04; dGamma = wrapDelta(e.gamma - baseGamma); }
@@ -2186,7 +2153,7 @@
       if (Math.abs(dy) < 0.4) dy = 0;
       diagState.dx = dx; diagState.dy = dy;
       if (startY !== null || cStartY !== null) { paintDiag("arrastando: alvo congelado"); return; }
-      // amplitude perceptível mas elegante: 18° de aparelho = teto
+      // teto em 18° de aparelho
       tgtY = clamp(dx, 18) / 18 * 7;
       tgtX = -clamp(dy, 18) / 18 * 5.5;
       queueGyro();
@@ -2202,14 +2169,11 @@
       });
       paintDiag("listener deviceorientation registrado");
     }
-    /* Android/Chromium não pede permissão: liga direto mesmo se o
-       navegador expuser requestPermission (não chama — quem pede é só o
-       iOS, que já saiu acima). Sem gate de pointer:coarse: em modo
-       desktop/tablet o Chromium reporta pointer:fine e o listener nem
-       registrava. */
+    /* android liga direto, não chama requestPermission (isso é do ios,
+       que já saiu). sem gate coarse: modo desktop reporta fine. */
     if (window.DeviceOrientationEvent) attachGyro();
     else { paintDiag("sem DeviceOrientationEvent neste navegador"); enableFallback(); }
-    // sensor mudo (Brave com sensores bloqueados) -> fallback por toque
+    // sensor mudo -> fallback por toque
     fallbackTimer = window.setTimeout(function () {
       if (!sensorAlive) paintDiag("1,5s sem leitura válida do sensor");
       enableFallback();
