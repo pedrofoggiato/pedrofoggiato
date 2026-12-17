@@ -36,6 +36,7 @@
   function removeEl(el) { if (el && el.parentNode) el.parentNode.removeChild(el); }
   // estado compartilhado declarado num lugar só, antes de quem lê
   var opened = failOpen;
+  var syncAmvWithCard = null;
   var startY = null;
   var cStartY = null;
   var playPending = false;
@@ -1139,6 +1140,7 @@
       if (performance.now() < dragLockUntil) return;
       opened = true;
       openedAt = performance.now();
+      if (syncAmvWithCard) syncAmvWithCard();
       stopTease();
       teaseOffset = 0;
       grabBase = 0;
@@ -1390,6 +1392,7 @@
       var focusInside = underCard.contains(document.activeElement) ||
         document.activeElement === document.getElementById("closeHandle");
       opened = false;
+      if (syncAmvWithCard) syncAmvWithCard();
       invalidatePlay();
       stopTease();
       setGated(true);
@@ -1925,13 +1928,21 @@
       amvOn = false;
       amvVideo.classList.remove("on");
       amvVideo.pause();
-      try { amvVideo.currentTime = 0; } catch (e) {}
       var pf = fluxVideo.play();
       if (pf && pf.catch) pf.catch(function () {});
     }
+    function syncAmvInner() {
+      if (!amvEnabled) return;
+      if (opened) {
+        if (amvVideo.readyState >= 3) showAmv();
+      } else if (amvOn) {
+        hideAmv();
+      }
+    }
+    syncAmvWithCard = syncAmvInner;
     if (amvEnabled) {
       amvVideo.loop = true;
-      amvVideo.addEventListener("canplay", showAmv);
+      amvVideo.addEventListener("canplay", function () { if (opened) showAmv(); });
       amvVideo.addEventListener("error", function () { amvEnabled = false; }, true);
       armAmv();
     }
