@@ -2000,7 +2000,7 @@
       if (nowMs - lastCopyAt < (coarseV ? 66 : 33)) return;
       lastCopyAt = nowMs;
       drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
-      if (opened) btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
+      btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
     }
     sizeCopies();
     (function copyLoop() { drawCopy(); window.requestAnimationFrame(copyLoop); })();
