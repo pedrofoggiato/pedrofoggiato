@@ -181,6 +181,14 @@
         ? "connection #" + wiredCalls + ". protocol 7 handshake accepted."
         : "connection #" + wiredCalls + ".\n" + wiredBag.pop();
       console.log("%c" + msg, body);
+      var cascade = "";
+      var cascadeStyles = [];
+      for (var ci = 0; ci < 48; ci++) {
+        if (!wiredBag.length) wiredBag = wiredLines.slice().sort(function () { return Math.random() - 0.5; });
+        cascadeStyles.push("color:hsl(" + ((ci * 8) % 360) + ",90%,68%);font-family:monospace;font-size:11px");
+        cascade += "%cconnection #" + (wiredCalls + ci) + ". " + wiredBag.pop() + "\n";
+      }
+      console.log.apply(console, [cascade].concat(cascadeStyles));
       if (wiredCalls === 1) console.log("%cwired('help') mostra o resto", dim);
       return "end of transmission.";
     };
