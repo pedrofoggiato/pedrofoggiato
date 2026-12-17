@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 126;
+  --bio-v: 127;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -685,13 +685,12 @@ body.playing .volume-control, body.player-open .volume-control {
 
 /* mobile: com o card aberto, desce o stack pra nao encostar no volume fixo do topo */
 @media (max-width: 640px) {
-  .stage { transition: padding-top .45s ease; }
-  body.player-open .stage { padding-top: max(84px, calc(env(safe-area-inset-top) + 76px)); }
+  body .stage { padding-top: max(84px, calc(env(safe-area-inset-top) + 76px)); }
 }
 
 /* telas baixas: compacta um pouco pra caber a descida sem cortar embaixo */
 @media (max-width: 640px) and (max-height: 700px) {
-  body.player-open .stage { padding-top: max(76px, calc(env(safe-area-inset-top) + 68px)); }
+  body .stage { padding-top: max(76px, calc(env(safe-area-inset-top) + 68px)); }
   .stage .card { padding-top: 10px; padding-bottom: 8px; }
   .stage .profile h1 { font-size: 24px; }
   .stage .bio { font-size: 12px; }
@@ -722,7 +721,7 @@ body.playing .volume-control, body.player-open .volume-control {
 
 /* telas muito baixas: compacta mais pra pilha inteira caber (volume em cima, barrinha embaixo) */
 @media (max-width: 640px) and (max-height: 600px) and (orientation: portrait) {
-  body.player-open .stage { padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+  body .stage { padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
   .stage .profile h1 { font-size: 21px; }
   .stage .handles { margin-top: 2px; font-size: 10.5px; }
   .stage .status { margin-top: 3px; font-size: 10.5px; }
@@ -1852,7 +1851,7 @@ body.gyro-on .bg { will-change: transform; }
 /* altura real (svh) manda na compactacao: a media query de altura usa a
    viewport grande e nao enxerga a barra do navegador comendo a tela */
 @container (max-width: 640px) and (max-height: 700px) {
-  body.player-open .stage { padding-top: max(76px, calc(env(safe-area-inset-top) + 68px)); }
+  body .stage { padding-top: max(76px, calc(env(safe-area-inset-top) + 68px)); }
   .stage .card { padding-top: 10px; padding-bottom: 8px; }
   .stage .profile h1 { font-size: 24px; }
   .stage .bio { font-size: 12px; }
@@ -1874,7 +1873,7 @@ body.gyro-on .bg { will-change: transform; }
   .stage .stack { scale: .92; }
 }
 @container (max-width: 640px) and (max-height: 600px) and (orientation: portrait) {
-  body.player-open .stage { padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
+  body .stage { padding-top: max(64px, calc(env(safe-area-inset-top) + 56px)); }
   .stage .stack { scale: .85; }
   .stage .profile h1 { font-size: 21px; }
   .stage .handles { margin-top: 2px; font-size: 10.5px; }

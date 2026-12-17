@@ -2029,14 +2029,18 @@
       if (cardCopyCanvas && cardElCopy) {
         var cr = cardElCopy.getBoundingClientRect();
         var cs2 = coarseV ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
-        cardCopyCanvas.width = Math.max(2, Math.round((cr.width + 56) * cs2));
-        cardCopyCanvas.height = Math.max(2, Math.round((cr.height + 56) * cs2));
+        var cw = Math.max(2, Math.round((cr.width + 56) * cs2));
+        var ch = Math.max(2, Math.round((cr.height + 56) * cs2));
+        if (cardCopyCanvas.width !== cw) cardCopyCanvas.width = cw;
+        if (cardCopyCanvas.height !== ch) cardCopyCanvas.height = ch;
       }
       btnCopies.forEach(function (b) {
         var br = b.btn.getBoundingClientRect();
         var cs3 = coarseV ? 0.75 : Math.min(window.devicePixelRatio || 1, 1);
-        b.canvas.width = Math.max(2, Math.round((br.width + 28) * cs3));
-        b.canvas.height = Math.max(2, Math.round((br.height + 28) * cs3));
+        var bw = Math.max(2, Math.round((br.width + 28) * cs3));
+        var bh = Math.max(2, Math.round((br.height + 28) * cs3));
+        if (b.canvas.width !== bw) b.canvas.width = bw;
+        if (b.canvas.height !== bh) b.canvas.height = bh;
       });
     }
     function activeSrcEl() {
