@@ -371,7 +371,20 @@
     if (wasOut && cb) cb();
   }
   document.addEventListener("visibilitychange", function () {
-    if (document.hidden) finishFadeNow();
+    if (document.hidden) {
+      finishFadeNow();
+      if (audio && !audio.paused) {
+        bgWasPlaying = true;
+        try { audio.pause(); } catch (e) {}
+        setPlayerState("paused", "hidden");
+      }
+    } else if (bgWasPlaying) {
+      bgWasPlaying = false;
+      if (opened && wantPlay && audio && audio.paused) {
+        armWantPlay();
+        attemptPlay(false, false);
+      }
+    }
     // trocar de app/aba no meio do arraste: pointerup/cancel nem sempre
     // chega, e estado órfão mata drag, tease e gyro. nenhum gesto
     // legítimo atravessa uma troca de visibilidade.
@@ -426,6 +439,7 @@
     startFade(0, 750, function () { audio.pause(); }, true);
   }
   var wantPlay = false;
+  var bgWasPlaying = false;
   var intentionalPause = false;
   var wantPlayUntil = 0;
   var playGen = 0;

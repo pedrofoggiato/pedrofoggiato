@@ -1,5 +1,5 @@
 :root {
-  --bio-v: 124;
+  --bio-v: 125;
   color-scheme: dark;
   --bg: #02040a;
   --ink: #f2f4fb;
@@ -700,7 +700,7 @@ body.playing .volume-control, body.player-open .volume-control {
   .stage .cover-btn { width: 44px; height: 44px; }
   .stage .links { gap: 6px; margin-top: 8px; }
   .stage .link-btn { min-height: 36px; }
-  .stage .under-card { padding-top: 24px; }
+  .stage .under-card { padding-top: 58px; }
   .stage .open-count { margin-top: 10px; }
 }
 
@@ -730,7 +730,7 @@ body.playing .volume-control, body.player-open .volume-control {
   .stage .icon-btn { width: 32px; height: 32px; }
   .stage .player { margin-top: 6px; }
   .stage .link-btn { min-height: 34px; }
-  .stage .under-card { padding-top: 18px; }
+  .stage .under-card { padding-top: 52px; }
   .stage .open-count { margin-top: 6px; }
 }
 
@@ -1861,7 +1861,7 @@ body.gyro-on .bg { will-change: transform; }
   .stage .cover-btn { width: 44px; height: 44px; }
   .stage .links { gap: 6px; margin-top: 8px; }
   .stage .link-btn { min-height: 36px; }
-  .stage .under-card { padding-top: 24px; }
+  .stage .under-card { padding-top: 58px; }
 }
 @container (max-width: 640px) and (max-height: 700px) and (orientation: portrait) {
   .stage .under-card { padding-bottom: 34px; }
@@ -1883,6 +1883,6 @@ body.gyro-on .bg { will-change: transform; }
   .stage .icon-btn { width: 32px; height: 32px; }
   .stage .player { margin-top: 6px; }
   .stage .link-btn { min-height: 34px; }
-  .stage .under-card { padding-top: 18px; }
+  .stage .under-card { padding-top: 52px; }
   .stage .open-count { margin-top: 6px; }
 }
