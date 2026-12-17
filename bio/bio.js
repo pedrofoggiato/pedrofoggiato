@@ -2072,9 +2072,9 @@
     }
     var lastCopyAt = 0;
     function drawCopy() {
+      if (startY !== null || cStartY !== null) return;
       var nowMs = performance.now();
-      var draggingNow = startY !== null || cStartY !== null;
-      if (nowMs - lastCopyAt < (draggingNow ? (coarseV ? 120 : 100) : (coarseV ? 66 : 33))) return;
+      if (nowMs - lastCopyAt < (coarseV ? 66 : 33)) return;
       lastCopyAt = nowMs;
       drawCopyRegion(copyCtx, cardCopyCanvas, cardElCopy, 28);
       btnCopies.forEach(function (b) { drawCopyRegion(b.ctx2, b.canvas, b.btn, 14); });
